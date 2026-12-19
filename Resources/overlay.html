@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>ButtAlarm</title>
+<style>
+  :root { --red:#ff2a3d; --red2:#ff5a2a; --bg:#060608; --ink:#f3f0ea; --dim:#8a8790; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"SF Pro Display","Helvetica Neue",sans-serif; cursor:default; user-select:none; }
+
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(ellipse at center, transparent 35%, rgba(255,20,40,.38) 100%);
+    animation:beat 1.05s infinite; }
+  @keyframes beat { 0%,100%{opacity:.45} 12%{opacity:1} 24%{opacity:.6} 36%{opacity:.9} 60%{opacity:.45} }
+  #grain { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50; opacity:.08; mix-blend-mode:screen; }
+  #flash { position:fixed; inset:0; background:var(--red); opacity:0; pointer-events:none; z-index:40; }
+  .flash { animation:flash .5s ease-out; }
+  @keyframes flash { 0%{opacity:.85} 100%{opacity:0} }
+
+  .shake { animation:shake .45s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake { 10%,90%{transform:translate(-2px,1px)} 20%,80%{transform:translate(5px,-3px)}
+    30%,50%,70%{transform:translate(-9px,4px)} 40%,60%{transform:translate(9px,-4px)} }
+
+  #stage { position:fixed; inset:0; z-index:5; }
+  .scene { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    opacity:0; transform:scale(1.04); transition:opacity .8s ease, transform 1.2s cubic-bezier(.2,.8,.2,1);
+    pointer-events:none; }
+  .scene.on { opacity:1; transform:scale(1); pointer-events:auto; }
+
+  /* ---------- intro ---------- */
+  .glitch { font-size:clamp(90px,17vw,280px); font-weight:900; letter-spacing:-.04em; position:relative; line-height:.9; color:var(--ink); }
+  .glitch::before,.glitch::after { content:attr(data-t); position:absolute; inset:0; }
+  .glitch::before { color:#0ff; mix-blend-mode:screen; animation:g1 1.6s infinite steps(1); }
+  .glitch::after  { color:var(--red); mix-blend-mode:screen; animation:g2 1.3s infinite steps(1); }
+  @keyframes g1 { 0%{clip-path:inset(10% 0 70% 0);transform:translate(-6px,0)} 20%{clip-path:inset(60% 0 10% 0);transform:translate(5px,0)}
+    40%{clip-path:inset(30% 0 40% 0);transform:translate(-3px,0)} 60%{clip-path:inset(80% 0 2% 0);transform:translate(7px,0)}
+    80%{clip-path:inset(0 0 90% 0);transform:translate(-8px,0)} 100%{clip-path:inset(45% 0 45% 0);transform:translate(0,0)} }
+  @keyframes g2 { 0%{clip-path:inset(70% 0 5% 0);transform:translate(6px,0)} 25%{clip-path:inset(5% 0 80% 0);transform:translate(-6px,0)}
+    50%{clip-path:inset(40% 0 35% 0);transform:translate(4px,0)} 75%{clip-path:inset(85% 0 0 0);transform:translate(-5px,0)} 100%{clip-path:inset(20% 0 60% 0);transform:translate(2px,0)} }
+  .intro { text-align:center; }
+  .intro .sub { margin-top:28px; font-size:clamp(22px,2.6vw,40px); font-weight:600; color:#d9d4cc; }
+  .intro .sub b { color:var(--red); font-variant-numeric:tabular-nums; font-size:1.5em; }
+  .intro .again { margin-top:18px; font-size:clamp(16px,1.5vw,24px); color:var(--red); letter-spacing:.3em; text-transform:uppercase; font-weight:800; animation:blink .7s infinite; }
+  @keyframes blink { 50%{opacity:.25} }
+
+  /* ---------- generic scene layout ---------- */
+  .split { display:grid; grid-template-columns:minmax(320px,44vw) minmax(320px,38vw); gap:5vw; align-items:center; }
+  .kicker { font-size:14px; letter-spacing:.35em; text-transform:uppercase; color:var(--red); font-weight:800; margin-bottom:18px; }
+  .h { font-size:clamp(36px,4.4vw,76px); font-weight:900; line-height:1; letter-spacing:-.025em; }
+  .h em { font-style:normal; color:var(--red); }
+  .p { margin-top:22px; font-size:clamp(17px,1.45vw,24px); line-height:1.45; color:#c9c4bc; max-width:34em; }
+  .p b { color:var(--ink); }
+  .big { font-size:clamp(70px,9vw,150px); font-weight:900; font-variant-numeric:tabular-nums; color:var(--red); line-height:1; margin-top:26px; text-shadow:0 0 40px rgba(255,42,61,.55); }
+  .big small { font-size:.32em; color:var(--ink); margin-left:.2em; }
+  .src { margin-top:16px; font-size:12px; color:#5f5c64; letter-spacing:.04em; }
+  svg { overflow:visible; }
+
+  .ring { fill:none; stroke:var(--red); stroke-width:3; transform-box:fill-box; transform-origin:center; animation:ring 1.4s infinite ease-out; }
+  .ring.r2 { animation-delay:.47s } .ring.r3 { animation-delay:.94s }
+  @keyframes ring { 0%{transform:scale(.3);opacity:1} 100%{transform:scale(3.2);opacity:0} }
+
+  /* ---------- final ---------- */
+  .final { text-align:center; flex-direction:column; }
+  .final .h { font-size:clamp(70px,10vw,170px); }
+  .final .p { margin:20px auto 0; }
+  .tips { display:flex; gap:14px; justify-content:center; margin-top:34px; flex-wrap:wrap; }
+  .tip { padding:12px 18px; border:1px solid rgba(255,255,255,.14); border-radius:999px; font-size:16px; color:#ddd; background:rgba(255,255,255,.04); backdrop-filter:blur(6px); }
+  .actions { margin-top:44px; display:flex; flex-direction:column; align-items:center; gap:22px; min-height:220px; }
+  .lockmsg { font-size:18px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .lockmsg b { color:var(--red); }
+
+  #hold { position:relative; width:150px; height:150px; border-radius:50%; border:none; cursor:pointer; background:var(--red);
+    color:#fff; font-weight:900; font-size:15px; line-height:1.15; letter-spacing:.02em; box-shadow:0 0 0 0 rgba(255,42,61,.6);
+    animation:pulseBtn 1.05s infinite; transition:transform .15s; font-family:inherit; }
+  #hold:active { transform:scale(.94); }
+  #hold svg { position:absolute; inset:-10px; width:170px; height:170px; transform:rotate(-90deg); }
+  #hold circle { fill:none; stroke:#fff; stroke-width:5; stroke-linecap:round; }
+  @keyframes pulseBtn { 0%{box-shadow:0 0 0 0 rgba(255,42,61,.65)} 70%{box-shadow:0 0 0 38px rgba(255,42,61,0)} 100%{box-shadow:0 0 0 0 rgba(255,42,61,0)} }
+  .holdhint { font-size:14px; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
+  #snooze { position:fixed; padding:10px 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4);
+    color:#888; font-size:14px; cursor:pointer; font-family:inherit; transition:left .25s cubic-bezier(.2,.9,.3,1.4), top .25s cubic-bezier(.2,.9,.3,1.4); z-index:20; }
+  #snooze:hover { color:#bbb; }
+  .nosnooze { font-size:14px; color:var(--red); opacity:.8; }
+  .hidden { display:none !important; }
+
+  #cracks { position:fixed; inset:0; width:100%; height:100%; z-index:45; pointer-events:none; }
+  #cracks g { transition:opacity 1.2s ease; }
+  #cracks path { fill:none; stroke:#fff; stroke-linecap:round; stroke-linejoin:round; animation:crackDraw .22s ease-out forwards; }
+  @keyframes crackDraw { to { stroke-dashoffset:0; } }
+  #stamps { position:fixed; inset:0; z-index:46; pointer-events:none; }
+  .stamp { position:absolute; padding:.18em .45em .12em; border:.11em solid currentColor; border-radius:.12em; color:var(--red);
+    font-weight:900; font-size:clamp(40px,4.6vw,84px); letter-spacing:.02em; line-height:1; white-space:nowrap; text-transform:uppercase;
+    mix-blend-mode:screen; opacity:0; transform:translate(-50%,-50%) rotate(var(--r)) scale(3.2);
+    animation:slam .2s cubic-bezier(.5,0,.75,0) forwards, stampFade 1.2s ease-in 4.2s forwards;
+    -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.7'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+  .stamp.white { color:#f3f0ea; }
+  @keyframes slam { 0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scale(3.2)} 100%{opacity:.95;transform:translate(-50%,-50%) rotate(var(--r)) scale(1)} }
+  @keyframes stampFade { to { opacity:0; transform:translate(-50%,-50%) rotate(var(--r)) scale(1.04); } }
+  .quake { animation:quake .6s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes quake { 0%{transform:translate(0,0)} 8%{transform:translate(-22px,14px) rotate(-.6deg)} 18%{transform:translate(20px,-16px) rotate(.5deg)}
+    30%{transform:translate(-16px,10px) rotate(-.4deg)} 44%{transform:translate(12px,-8px)} 60%{transform:translate(-7px,5px)} 78%{transform:translate(4px,-2px)} 100%{transform:translate(0,0)} }
+
+  .done-overlay { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,#0f3 0%,#052 40%,#000 100%);
+    opacity:0; pointer-events:none; transition:opacity .4s; font-size:clamp(50px,7vw,120px); font-weight:900; color:#eaffef; }
+  .done-overlay.on { opacity:1; }
+
+  #emg { position:fixed; top:0; left:0; right:0; z-index:70; padding:18px 0 0; text-align:center; opacity:0; transition:opacity .15s; pointer-events:none;
+    font-size:15px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; color:#ffd23a; }
+  #emg.on { opacity:1; }
+  #emg i { display:block; height:4px; margin-top:12px; background:#ffd23a; width:0; }
+  #emg.on i { width:100%; transition:width 2s linear; }
+
+  .secondary { text-align:center; }
+  .secondary .h { font-size:clamp(60px,9vw,150px); }
+</style>
+</head>
+<body>
+<canvas id="grain"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="stage">
+
+  <!-- 1. INTRO -->
+  <section class="scene intro" id="s-intro">
+    <div>
+      <div class="glitch" data-t="DAYAN." data-k="stop">DAYAN.</div>
+      <div class="sub" data-k="sub"><b id="minsCount">0</b> dəqiqədir yerindən tərpənmirsən.</div>
+      <div class="again hidden" id="againMsg"></div>
+    </div>
+  </section>
+
+  <!-- 2. SPINE -->
+  <section class="scene" id="s-spine">
+    <div class="split">
+      <svg id="spineSvg" viewBox="0 0 400 720" style="height:78vh;justify-self:center"></svg>
+      <div>
+        <div class="kicker" data-k="spineK">Belinin içində indi bu baş verir</div>
+        <div class="h" data-k="spineH">Diskləri <em>əzilir.</em></div>
+        <div class="p" data-k="spineP">Oturanda bel fəqərələri arasındakı disklərə düşən təzyiq ayaq üstə olduğundan <b>~40% çox</b> olur. Ekrana əyiləndə isə — <b>~85%</b>.</div>
+        <div class="big"><span id="pressure">100</span><small data-k="pressure">% təzyiq</small></div>
+        <div class="src" data-k="spineSrc">Nachemson, disk təzyiqi ölçmələri</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. NECK -->
+  <section class="scene" id="s-neck">
+    <div class="split">
+      <svg id="neckSvg" viewBox="0 0 560 600" style="height:70vh;justify-self:center"></svg>
+      <div>
+        <div class="kicker" data-k="neckK">Boynun hiss edir</div>
+        <div class="h" data-k="neckH">Başın <em>ağırlaşır.</em></div>
+        <div class="p" data-k="neckP">Baş ~5 kq-dır. Amma onu ekrana doğru 60° əyəndə boyun onurğası <b>~27 kq</b> yük daşıyır — 4 yaşlı uşaq qədər.</div>
+        <div class="big"><span id="kg">5</span><small data-k="kg">kq</small></div>
+        <div class="src">Hansraj, Surgical Technology International, 2014</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. BLOOD -->
+  <section class="scene" id="s-blood">
+    <div class="split">
+      <canvas id="bloodCv" style="width:44vw;height:60vh;justify-self:center"></canvas>
+      <div>
+        <div class="kicker" data-k="bloodK">Ayaqlarında</div>
+        <div class="h" data-k="bloodH">Qan <em>yavaşlayır.</em></div>
+        <div class="p" data-k="bloodP">Hərəkətsiz oturanda baldır əzələləri qanı yuxarı pompalamır. Damarlarda qan durğunlaşır — <b>tromb riski</b> məhz belə artır.</div>
+        <div class="big"><span id="flow">100</span><small data-k="flow">% axın</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FINAL -->
+  <section class="scene final" id="s-final">
+    <div class="kicker" data-k="finalK">Seçim sənindir. Amma əslində yox.</div>
+    <div class="h glitch" data-t="QALX. GƏZ." data-k="getUpWalk">QALX. GƏZ.</div>
+    <div class="p" data-k="finalP">5 dəqiqə. Otaqda dolaş, pilləkən çıx, su iç. Belin sənə təşəkkür edəcək.</div>
+    <div class="tips">
+      <div class="tip" data-k="tip0">🚶 3–5 dəq gəz</div>
+      <div class="tip" data-k="tip1">🙆 Çiyinləri geri fırlat ×10</div>
+      <div class="tip" data-k="tip2">🧍 Belini arxaya əy ×5</div>
+      <div class="tip" data-k="tip3">💧 Bir stəkan su</div>
+      <div class="tip" data-k="tip4">👀 20 saniyə uzağa bax</div>
+    </div>
+    <div class="actions">
+      <div class="lockmsg" id="lockmsg" data-k="lock">Düymələr <b id="lockSec">0</b> saniyəyə açılacaq. Bax və düşün.</div>
+      <button id="hold" class="hidden">
+        <svg viewBox="0 0 170 170"><circle id="holdRing" cx="85" cy="85" r="80" stroke-dasharray="503" stroke-dashoffset="503"/></svg>
+        <span data-k="hold">DURDUM,<br>GƏZİRƏM</span>
+      </button>
+      <div class="holdhint hidden" id="holdhint" data-k="holdHint">Basıb saxla</div>
+      <div class="nosnooze hidden" id="nosnooze"></div>
+    </div>
+  </section>
+
+  <!-- secondary screens -->
+  <section class="scene secondary" id="s-secondary">
+    <div>
+      <div class="glitch h" data-t="QALX." data-k="getUp">QALX.</div>
+      <div class="p" style="margin:24px auto 0" data-k="lookMain">Əsas ekrana bax 👉</div>
+    </div>
+  </section>
+</div>
+
+<button id="snooze" class="hidden" data-k="snooze">5 dəq sonra 🙈</button>
+<svg id="cracks"></svg>
+<div id="stamps"></div>
+<div id="emg"><span data-k="emg">Təcili çıxış — 15 dəq sonra qayıdıram</span><i></i></div>
+<div class="done-overlay" id="doneOv" data-k="done">Afərin. İndi get! 🚶</div>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const PRIMARY = Q.get('primary') !== '0';
+const MINS = parseInt(Q.get('mins') || '60', 10);
+const SNOOZES = parseInt(Q.get('snoozes') || '0', 10);
+const LANG = Q.get('lang') === 'en' ? 'en' : 'az';
+document.documentElement.lang = LANG;
+
+/* ---------------- i18n ---------------- */
+// Azərbaycan mətni HTML-də yazılıb; burada yalnız ingiliscəsi və dinamik mətnlər var.
+const EN = {
+  stop: 'STOP.',
+  sub: 'You haven\'t moved in <b id="minsCount">0</b> minutes.',
+  spineK: 'This is happening inside your lower back right now',
+  spineH: 'Your discs are <em>being crushed.</em>',
+  spineP: 'Sitting puts <b>~40% more</b> pressure on the discs between your lumbar vertebrae than standing. Hunched toward the screen — <b>~85%</b>.',
+  pressure: '% pressure',
+  spineSrc: 'Nachemson, disc pressure measurements',
+  neckK: 'Your neck feels it',
+  neckH: 'Your head <em>gets heavier.</em>',
+  neckP: 'Your head weighs ~5 kg. But tilt it 60° toward the screen and your cervical spine carries <b>~27 kg</b> — about as much as a 4-year-old.',
+  kg: 'kg',
+  bloodK: 'In your legs',
+  bloodH: 'Blood <em>slows down.</em>',
+  bloodP: 'When you sit still, your calf muscles stop pumping blood back up. Blood pools in your veins — that\'s exactly how <b>clot risk</b> rises.',
+  flow: '% flow',
+  finalK: 'The choice is yours. Except it isn\'t.',
+  getUpWalk: 'GET UP. WALK.',
+  finalP: '5 minutes. Walk around the room, take the stairs, drink some water. Your back will thank you.',
+  tip0: '🚶 Walk 3–5 min',
+  tip1: '🙆 Roll shoulders back ×10',
+  tip2: '🧍 Lean back ×5',
+  tip3: '💧 A glass of water',
+  tip4: '👀 Look far away for 20 s',
+  lock: 'Buttons unlock in <b id="lockSec">0</b> seconds. Look and think.',
+  hold: 'I\'M UP,<br>WALKING',
+  holdHint: 'Press and hold',
+  getUp: 'GET UP.',
+  lookMain: 'Look at the main screen 👉',
+  snooze: '5 min later 🙈',
+  emg: 'Emergency exit — back in 15 min',
+  done: 'Nice. Now go! 🚶',
+};
+const T = {
+  az: {
+    kgUnit: 'kq', tilt: 'baş əyilməsi', clot: 'TROMB',
+    stamps: ['OTURMAQ ÖLDÜRÜR', 'BELİN AĞLAYIR', 'DİSK ƏZİLİR', 'BOYNUNDA 27 KQ', 'QAN DURUR',
+      'TROMB RİSKİ', 'QALX!', 'TƏNBƏLLİK = AĞRI', 'BEL AĞRISI №1', 'HƏRƏKƏT ET', 'ONURĞAN ƏYİLİR', 'İNDİ!'],
+    dodge: ['5 dəq sonra 🙈','tuta bilmədin 😏','yenə? 🤡','tənbəllik 🐌','belin ağlayır 😭','qaç-qaç 🏃'],
+    dodgeEnd: '5 dəq sonra 😔',
+    noSnooze: n => `Artıq ${n} dəfə təxirə saldın. Bu dəfə yox. 🚫`,
+    again1: 'Yenə mən. Təxirə saldın, xatırlayıram.',
+    againN: n => `Bu artıq ${n}-ci dəfədir!`,
+  },
+  en: {
+    kgUnit: 'kg', tilt: 'head tilt', clot: 'CLOT',
+    stamps: ['SITTING KILLS', 'YOUR BACK IS CRYING', 'DISCS CRUSHED', '27 KG ON YOUR NECK', 'BLOOD STALLS',
+      'CLOT RISK', 'GET UP!', 'LAZY = PAIN', 'BACK PAIN #1', 'MOVE', 'SPINE BENDING', 'NOW!'],
+    dodge: ['5 min later 🙈','missed me 😏','again? 🤡','lazybones 🐌','your back is crying 😭','catch me 🏃'],
+    dodgeEnd: '5 min later 😔',
+    noSnooze: n => `You've snoozed ${n} times already. Not this time. 🚫`,
+    again1: 'Me again. You snoozed — I remember.',
+    againN: n => `This is time number ${n}!`,
+  },
+}[LANG];
+if (LANG === 'en') {
+  document.title = 'ButtAlarm — Get up';
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const v = EN[el.dataset.k]; if (v == null) return;
+    el.innerHTML = v;
+    if (el.hasAttribute('data-t')) el.setAttribute('data-t', el.textContent);
+  });
+}
+const $ = id => document.getElementById(id);
+const lerp = (a,b,t) => a + (b-a)*t;
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const ease = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+
+function post(action) {
+  try { window.webkit.messageHandlers.buttalarm.postMessage({action}); } catch(e) { console.log(action); }
+}
+
+/* ---------------- grain ---------------- */
+(() => {
+  const c = $('grain'), x = c.getContext('2d');
+  c.width = 240; c.height = 150;
+  const img = x.createImageData(c.width, c.height);
+  (function loop(){
+    const d = img.data;
+    for (let i=0;i<d.length;i+=4){ const v = Math.random()*255; d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; }
+    x.putImageData(img,0,0);
+    setTimeout(() => requestAnimationFrame(loop), 60);
+  })();
+})();
+
+/* ---------------- audio ---------------- */
+let AC = null, master = null;
+function audioInit() {
+  if (AC || !PRIMARY) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.55 + Math.min(SNOOZES,3)*0.15; master.connect(AC.destination);
+}
+function thump(t, f=55, vol=.9) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(f*2, t); o.frequency.exponentialRampToValueAtTime(f, t+.08);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.01); g.gain.exponentialRampToValueAtTime(.001, t+.28);
+  o.connect(g).connect(master); o.start(t); o.stop(t+.3);
+}
+function heartbeat() {
+  if (!AC) return;
+  const t = AC.currentTime + .02; thump(t, 50, .9); thump(t+.24, 46, .6);
+}
+function siren(dur=2.6) {
+  if (!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+  o.type='sawtooth'; o2.type='square'; o.frequency.value = 820; o2.frequency.value = 823;
+  lfo.frequency.value = 3.2; lg.gain.value = 340; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.14,t+.05); g.gain.setValueAtTime(.14,t+dur-.2); g.gain.linearRampToValueAtTime(0,t+dur);
+  const f = AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value = 2600;
+  o.connect(f); o2.connect(f); f.connect(g).connect(master);
+  [o,o2,lfo].forEach(n => { n.start(t); n.stop(t+dur); });
+}
+function boom() {
+  if (!AC) return;
+  const t = AC.currentTime; thump(t, 38, 1);
+  const len = AC.sampleRate*.6, buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 3);
+  const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+  s.buffer = buf; f.type='lowpass'; f.frequency.value = 900; g.gain.value = .5;
+  s.connect(f).connect(g).connect(master); s.start(t);
+}
+function chime() {
+  if (!AC) return;
+  const t = AC.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((fr,i) => {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type='triangle'; o.frequency.value = fr;
+    g.gain.setValueAtTime(0,t+i*.09); g.gain.linearRampToValueAtTime(.25,t+i*.09+.02); g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.9);
+    o.connect(g).connect(master); o.start(t+i*.09); o.stop(t+i*.09+1);
+  });
+}
+let hbTimer = null;
+
+/* ---------------- fx helpers ---------------- */
+function hit() {
+  const f = $('flash'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
+  const s = $('stage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+  boom();
+}
+function show(id) {
+  document.querySelectorAll('.scene').forEach(s => s.classList.toggle('on', s.id === id));
+}
+function countTo(el, from, to, ms) {
+  const t0 = performance.now();
+  (function f(now){ const p = clamp((now-t0)/ms); el.textContent = Math.round(lerp(from,to,ease(p))); if (p<1) requestAnimationFrame(f); })(t0);
+}
+
+/* ---------------- spine ---------------- */
+const SPINE = (() => {
+  const svg = $('spineSvg'), NS = 'http://www.w3.org/2000/svg', N = 24;
+  const mk = (tag, attrs, parent=svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const defs = mk('defs', {});
+  defs.innerHTML = `
+    <radialGradient id="pain"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".95"/><stop offset=".5" stop-color="#ff2a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bone" x1="0" x2="1"><stop offset="0" stop-color="#e9e2d4"/><stop offset="1" stop-color="#a99f8f"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  const glow = mk('circle', {r:110, fill:'url(#pain)', opacity:0});
+  const skull = mk('ellipse', {rx:62, ry:56, fill:'url(#bone)', opacity:.92});
+  const jaw = mk('path', {fill:'none', stroke:'#c8bfae', 'stroke-width':6, 'stroke-linecap':'round'});
+  const eye = mk('circle', {r:11, fill:'#060608'});
+  const discs = [], verts = [];
+  for (let i=0;i<N-1;i++) discs.push(mk('ellipse', {rx:20, ry:5, fill:'#5ec8e8'}));
+  for (let i=0;i<N;i++) {
+    const g = mk('g', {});
+    const w = 30 + (i/(N-1))*30, h = 13 + (i/(N-1))*9;
+    mk('rect', {x:-w/2, y:-h/2, width:w, height:h, rx:5, fill:'url(#bone)'}, g);
+    mk('path', {d:`M${-w/2} 0 L${-w/2-16-i*.5} ${h*.2}`, stroke:'#bfb6a5', 'stroke-width':5, 'stroke-linecap':'round'}, g); // spinous process (back)
+    verts.push(g);
+  }
+  const pelvis = mk('path', {fill:'url(#bone)', opacity:.85});
+  const rings = [1,2,3].map(k => mk('circle', {r:16, class:'ring r'+k, opacity:0}));
+  const bolt = mk('polyline', {fill:'none', stroke:'#ffd23a', 'stroke-width':3, filter:'url(#glow)', opacity:0});
+  const bolt2 = mk('polyline', {fill:'none', stroke:'#ff2a3d', 'stroke-width':3, filter:'url(#glow)', opacity:0});
+  const label = mk('text', {fill:'#ff2a3d', 'font-size':22, 'font-weight':800, 'letter-spacing':'2', opacity:0}); label.textContent = 'L4–L5';
+
+  function pts(p) {
+    const out = [];
+    for (let i=0;i<N;i++) {
+      const t = i/(N-1);
+      const healthyX = 200 + 24*Math.sin(3*Math.PI*t);
+      const slumpX = 200 - 58*Math.sin(Math.PI*t) + (t<.32 ? 105*Math.pow(1-t/.32,2) : 0);
+      const y0 = 150 + t*500, y1 = 205 + t*450 + (t<.32 ? 40*Math.pow(1-t/.32,2) : 0);
+      out.push([lerp(healthyX, slumpX, p), lerp(y0, y1, p)]);
+    }
+    return out;
+  }
+  let t0 = 0, running = false;
+  function frame(now) {
+    if (!running) return;
+    const el = (now - t0)/1000;
+    const p = ease(clamp((el - .8)/4.5));
+    const P = pts(p);
+    const ang = i => { const a = P[Math.max(0,i-1)], b = P[Math.min(N-1,i+1)]; return Math.atan2(b[1]-a[1], b[0]-a[0])*180/Math.PI - 90; };
+    for (let i=0;i<N;i++) verts[i].setAttribute('transform', `translate(${P[i][0]},${P[i][1]}) rotate(${ang(i)})`);
+    for (let i=0;i<N-1;i++) {
+      const mx = (P[i][0]+P[i+1][0])/2, my = (P[i][1]+P[i+1][1])/2, t = i/(N-2);
+      const lumbar = i >= 18 ? 1 : (i >= 15 ? .5 : 0);
+      const hot = clamp(p*lumbar*1.2);
+      const squash = 1 - p*.5*(lumbar>0?1:.3);
+      discs[i].setAttribute('transform', `translate(${mx},${my}) rotate(${ang(i)})`);
+      discs[i].setAttribute('rx', (16 + t*20) * (1 + p*.25*lumbar));
+      discs[i].setAttribute('ry', 5*squash);
+      discs[i].setAttribute('fill', `rgb(${Math.round(lerp(94,255,hot))},${Math.round(lerp(200,42,hot))},${Math.round(lerp(232,61,hot))})`);
+    }
+    const top = P[0], a0 = (ang(0)+90)*Math.PI/180;
+    const hx = top[0] - Math.cos(a0)*58 + 10, hy = top[1] - Math.sin(a0)*58;
+    const tilt = ang(0);
+    skull.setAttribute('transform', `translate(${hx},${hy}) rotate(${tilt})`);
+    eye.setAttribute('cx', hx + 28*Math.cos((tilt)*Math.PI/180)); eye.setAttribute('cy', hy - 6 + 28*Math.sin(tilt*Math.PI/180));
+    jaw.setAttribute('d', `M${hx-5} ${hy+42} Q ${hx+40} ${hy+60} ${hx+52} ${hy+20}`);
+    jaw.setAttribute('transform', `rotate(${tilt} ${hx} ${hy})`);
+    const b = P[N-1];
+    pelvis.setAttribute('d', `M${b[0]-50} ${b[1]+10} Q ${b[0]-70} ${b[1]+70} ${b[0]-20} ${b[1]+95} L ${b[0]+30} ${b[1]+70} Q ${b[0]+60} ${b[1]+30} ${b[0]+30} ${b[1]+8} Z`);
+    // pain point between L4-L5
+    const pp = [(P[21][0]+P[22][0])/2, (P[21][1]+P[22][1])/2];
+    const pain = clamp((p-.45)/.55);
+    glow.setAttribute('cx', pp[0]); glow.setAttribute('cy', pp[1]);
+    glow.setAttribute('opacity', pain * (.6 + .4*Math.sin(now/120)));
+    glow.setAttribute('r', 90 + 30*Math.sin(now/170));
+    rings.forEach(r => { r.setAttribute('cx', pp[0]); r.setAttribute('cy', pp[1]); r.setAttribute('opacity', pain); });
+    label.setAttribute('x', pp[0]-150); label.setAttribute('y', pp[1]+8); label.setAttribute('opacity', pain);
+    if (pain > .3 && Math.random() < .35) {
+      const zig = (dir) => { let x = pp[0], y = pp[1], s = `${x},${y}`; for (let k=0;k<7;k++){ x += dir*(14+Math.random()*16); y += (Math.random()-.3)*36; s += ` ${x},${y}`; } return s; };
+      bolt.setAttribute('points', zig(1)); bolt2.setAttribute('points', zig(-1));
+      bolt.setAttribute('opacity', Math.random()*pain); bolt2.setAttribute('opacity', Math.random()*pain);
+    } else if (Math.random() < .3) { bolt.setAttribute('opacity', 0); bolt2.setAttribute('opacity', 0); }
+    $('pressure').textContent = Math.round(lerp(100, 185, p));
+    requestAnimationFrame(frame);
+  }
+  return { start(){ running = true; t0 = performance.now(); requestAnimationFrame(frame); }, stop(){ running = false; } };
+})();
+
+/* ---------------- neck ---------------- */
+const NECK = (() => {
+  const svg = $('neckSvg'), NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const S = {stroke:'#e9e2d4', 'stroke-width':16, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill:'none'};
+  mk('path', {d:'M120 430 L270 430 M135 430 L135 570 M255 430 L255 570 M110 300 L120 430', stroke:'#3a3740', 'stroke-width':10, 'stroke-linecap':'round', fill:'none'}); // chair
+  mk('path', {d:'M330 370 L540 370 M520 370 L520 570', stroke:'#3a3740', 'stroke-width':10, 'stroke-linecap':'round', fill:'none'}); // desk
+  mk('path', {d:'M410 368 L470 368 L492 300', stroke:'#77737f', 'stroke-width':8, 'stroke-linecap':'round', fill:'none'}); // laptop
+  const screenGlow = mk('ellipse', {cx:480, cy:320, rx:60, ry:40, fill:'#6cf', opacity:.15});
+  const legs = mk('path', S);
+  const torso = mk('path', S);
+  const arm = mk('path', {...S, 'stroke-width':13});
+  const neckGlow = mk('circle', {r:60, fill:'#ff2a3d', opacity:0, filter:'blur(14px)'});
+  const neck = mk('path', {...S, 'stroke-width':14});
+  const head = mk('circle', {r:38, fill:'#e9e2d4'});
+  const arrow = mk('path', {stroke:'#ff2a3d', 'stroke-width':6, fill:'none', 'stroke-linecap':'round', opacity:0});
+  const kgTxt = mk('text', {fill:'#ff2a3d', 'font-size':30, 'font-weight':900, 'text-anchor':'middle', opacity:0});
+  const angTxt = mk('text', {fill:'#8a8790', 'font-size':20, 'font-weight':700, 'text-anchor':'middle'});
+  const kgAt = a => { const T=[[0,5],[15,12],[30,18],[45,22],[60,27]]; for (let i=1;i<T.length;i++) if (a<=T[i][0]) { const [a0,k0]=T[i-1],[a1,k1]=T[i]; return lerp(k0,k1,(a-a0)/(a1-a0)); } return 27; };
+  let t0=0, running=false;
+  function frame(now) {
+    if (!running) return;
+    const el = (now-t0)/1000, p = ease(clamp((el-.6)/5));
+    const hip = [190, 420];
+    const ta = lerp(-4, 22, p)*Math.PI/180, na = lerp(0, 60, p);
+    const sh = [hip[0] + 165*Math.sin(ta), hip[1] - 165*Math.cos(ta)];
+    const nb = ta + na*Math.PI/180;
+    const ne = [sh[0] + 42*Math.sin(nb), sh[1] - 42*Math.cos(nb)];
+    const hc = [ne[0] + 40*Math.sin(nb), ne[1] - 40*Math.cos(nb)];
+    const mid = [hip[0] + 90*Math.sin(ta) - 18*p, hip[1] - 90*Math.cos(ta)];
+    torso.setAttribute('d', `M${hip[0]} ${hip[1]} Q ${mid[0]-10*p} ${mid[1]} ${sh[0]} ${sh[1]}`);
+    legs.setAttribute('d', `M${hip[0]} ${hip[1]} L 330 425 L 335 565 L 370 565`);
+    arm.setAttribute('d', `M${sh[0]} ${sh[1]+10} L ${lerp(300,320,p)} ${lerp(330,350,p)} L 415 362`);
+    neck.setAttribute('d', `M${sh[0]} ${sh[1]} L ${ne[0]} ${ne[1]}`);
+    head.setAttribute('cx', hc[0]); head.setAttribute('cy', hc[1]);
+    const kg = kgAt(na), danger = clamp((kg-5)/22);
+    neck.setAttribute('stroke', `rgb(${Math.round(lerp(233,255,danger))},${Math.round(lerp(226,42,danger))},${Math.round(lerp(212,61,danger))})`);
+    neckGlow.setAttribute('cx', ne[0]); neckGlow.setAttribute('cy', ne[1]);
+    neckGlow.setAttribute('opacity', danger*(.55+.35*Math.sin(now/110)));
+    arrow.setAttribute('d', `M${hc[0]} ${hc[1]+50} L ${hc[0]} ${hc[1]+50+danger*90} M ${hc[0]-12} ${hc[1]+38+danger*90} L ${hc[0]} ${hc[1]+52+danger*90} L ${hc[0]+12} ${hc[1]+38+danger*90}`);
+    arrow.setAttribute('opacity', danger);
+    kgTxt.setAttribute('x', hc[0]); kgTxt.setAttribute('y', hc[1]-58); kgTxt.setAttribute('opacity', .4+danger*.6);
+    kgTxt.textContent = Math.round(kg) + ' ' + T.kgUnit;
+    angTxt.setAttribute('x', 190); angTxt.setAttribute('y', 610); angTxt.textContent = `${T.tilt}: ${Math.round(na)}°`;
+    screenGlow.setAttribute('opacity', .12 + .06*Math.sin(now/90));
+    $('kg').textContent = Math.round(kg);
+    requestAnimationFrame(frame);
+  }
+  return { start(){ running=true; t0=performance.now(); requestAnimationFrame(frame); }, stop(){ running=false; } };
+})();
+
+/* ---------------- blood ---------------- */
+const BLOOD = (() => {
+  const c = $('bloodCv'), x = c.getContext('2d');
+  let W, H, parts = [], t0 = 0, running = false, clot = [];
+  const veinY = (u, now) => H*.5 + Math.sin(u*Math.PI*2.2)*H*.18 + Math.sin(u*9 + now/900)*4;
+  function size() { const r = c.getBoundingClientRect(), d = devicePixelRatio||1; c.width = r.width*d; c.height = r.height*d; x.setTransform(d,0,0,d,0,0); W = r.width; H = r.height; }
+  function reset() { parts = Array.from({length:170}, () => ({u:Math.random(), o:(Math.random()-.5), s:.6+Math.random()*.8, r:3+Math.random()*4})); clot = []; }
+  function frame(now) {
+    if (!running) return;
+    const el = (now-t0)/1000, slow = clamp((el-1)/5.5), speed = lerp(1, .06, ease(slow));
+    x.clearRect(0,0,W,H);
+    // vein walls
+    const tw = H*.11;
+    x.lineWidth = tw*2+8; x.strokeStyle = 'rgba(120,20,40,.35)'; x.lineCap = 'round';
+    x.beginPath(); for (let i=0;i<=80;i++){ const u=i/80; const px=u*W, py=veinY(u,now); i?x.lineTo(px,py):x.moveTo(px,py);} x.stroke();
+    x.lineWidth = tw*2; x.strokeStyle = 'rgba(40,6,14,.9)'; x.stroke();
+    const cu = .72, cx = cu*W, cy = veinY(cu, now);
+    for (const p of parts) {
+      let v = .0025*p.s*speed;
+      const near = Math.abs(p.u - cu);
+      if (slow > .3 && p.u < cu && near < .12) v *= clamp(near/.12, .05);
+      p.u += v;
+      if (slow > .55 && p.u > cu-.02 && p.u < cu+.02 && clot.length < 60 && Math.random() < .08) { clot.push({a:Math.random()*6.28, d:Math.random()*tw*.8, r:p.r+1}); p.u = 0; }
+      if (p.u > 1) p.u -= 1;
+      const px = p.u*W, py = veinY(p.u, now) + p.o*tw*1.4;
+      x.fillStyle = `rgba(${Math.round(lerp(230,150,slow))},${Math.round(lerp(40,20,slow))},${Math.round(lerp(55,40,slow))},.9)`;
+      x.beginPath(); x.ellipse(px, py, p.r*1.3, p.r, 0, 0, 6.28); x.fill();
+    }
+    if (clot.length) {
+      const pulse = 1 + .08*Math.sin(now/130), grad = x.createRadialGradient(cx,cy,0,cx,cy,tw*2.4*pulse);
+      grad.addColorStop(0,'rgba(255,42,61,.55)'); grad.addColorStop(1,'rgba(255,42,61,0)');
+      x.fillStyle = grad; x.beginPath(); x.arc(cx,cy,tw*2.4*pulse,0,6.28); x.fill();
+      for (const k of clot) { x.fillStyle = '#5a0a14'; x.beginPath(); x.arc(cx+Math.cos(k.a)*k.d*pulse, cy+Math.sin(k.a)*k.d*pulse, k.r, 0, 6.28); x.fill(); }
+      if (clot.length > 25) { x.fillStyle = '#ff2a3d'; x.font = '800 18px -apple-system'; x.textAlign='center'; x.fillText(T.clot, cx, cy - tw*1.9); }
+    }
+    $('flow').textContent = Math.round(speed*100);
+    requestAnimationFrame(frame);
+  }
+  return { start(){ size(); reset(); running=true; t0=performance.now(); requestAnimationFrame(frame); }, stop(){ running=false; } };
+})();
+
+/* ---------------- stamps + cracks ---------------- */
+const STAMPS = T.stamps;
+let stampIdx = Math.floor(Math.random()*STAMPS.length);
+function glassCrack() {
+  if (!AC) return;
+  const t = AC.currentTime, len = AC.sampleRate*.35, buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 6) * (Math.random() < .08 ? 1 : .35);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = buf; f.type='highpass'; f.frequency.value = 2200; g.gain.value = .55;
+  s.connect(f).connect(g).connect(master); s.start(t);
+}
+function crackAt(cx, cy) {
+  const svg = $('cracks'), NS = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(NS, 'g'); svg.appendChild(g);
+  const add = (d, w, op) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('stroke-width', w);
+    p.setAttribute('opacity', op); g.appendChild(p); const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; };
+  const rays = 9 + Math.floor(Math.random()*5), ends = [];
+  for (let i=0;i<rays;i++) {
+    const a = (i/rays)*Math.PI*2 + Math.random()*.4, len = 120 + Math.random()*280;
+    let x = cx, y = cy, d = `M${x} ${y}`; const pts = [];
+    for (let k=1;k<=6;k++) { const r = len*k/6, j = (Math.random()-.5)*.35; x = cx + Math.cos(a+j)*r; y = cy + Math.sin(a+j)*r; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; pts.push([x,y]); }
+    add(d, 1.6 - Math.random()*.6, .55); ends.push(pts);
+  }
+  // concentric shards connecting neighbouring rays
+  for (const ring of [1, 2, 4]) for (let i=0;i<rays;i++) if (Math.random() < .7) {
+    const a = ends[i][ring], b = ends[(i+1)%rays][ring];
+    add(`M${a[0]} ${a[1]} L${(a[0]+b[0])/2 + (Math.random()-.5)*14} ${(a[1]+b[1])/2 + (Math.random()-.5)*14} L${b[0]} ${b[1]}`, 1, .35);
+  }
+  const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('r', 10);
+  dot.setAttribute('fill', '#fff'); dot.setAttribute('opacity', .25); g.appendChild(dot);
+  setTimeout(() => g.style.opacity = 0, 4800); setTimeout(() => g.remove(), 6200);
+}
+function stamp() {
+  if (finished) return;
+  const W = innerWidth, H = innerHeight;
+  const top = Math.random() < .55;
+  const x = top ? W*(.18 + Math.random()*.64) : (Math.random() < .5 ? W*(.08 + Math.random()*.22) : W*(.7 + Math.random()*.22));
+  const y = top ? H*(.09 + Math.random()*.13) : H*(.8 + Math.random()*.1);
+  const el = document.createElement('div');
+  el.className = 'stamp' + (Math.random() < .25 ? ' white' : '');
+  el.textContent = STAMPS[stampIdx++ % STAMPS.length];
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.setProperty('--r', ((Math.random()-.5)*22).toFixed(1) + 'deg');
+  $('stamps').appendChild(el);
+  setTimeout(() => {               // impact moment
+    crackAt(x, y);
+    const st = document.body; st.classList.remove('quake'); void st.offsetWidth; st.classList.add('quake');
+    const f = $('flash'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
+    boom(); glassCrack();
+  }, 190);
+  setTimeout(() => el.remove(), 5600);
+}
+function stampLoop() { stamp(); setTimeout(stampLoop, 2600 + Math.random()*1800); }
+
+/* ---------------- final / buttons ---------------- */
+let holdT = null, holdStart = 0, finished = false;
+const HOLD_MS = 2500;
+function holdTick() {
+  const p = clamp((performance.now()-holdStart)/HOLD_MS);
+  $('holdRing').setAttribute('stroke-dashoffset', 503*(1-p));
+  if (p >= 1) return finish();
+  if (AC && Math.random() < .25) thump(AC.currentTime, 80+p*200, .25);
+  holdT = requestAnimationFrame(holdTick);
+}
+function holdDown(e) { e.preventDefault(); if (finished) return; holdStart = performance.now(); holdT = requestAnimationFrame(holdTick); }
+function holdUp() { cancelAnimationFrame(holdT); if (!finished) $('holdRing').setAttribute('stroke-dashoffset', 503); }
+$('hold').addEventListener('mousedown', holdDown);
+window.addEventListener('mouseup', holdUp);
+$('hold').addEventListener('mouseleave', holdUp);
+
+function finish() {
+  finished = true; clearInterval(hbTimer); chime();
+  $('doneOv').classList.add('on');
+  setTimeout(() => post('done'), 1400);
+}
+
+let dodges = 0;
+const snooze = $('snooze');
+function placeSnooze() {
+  const m = 60;
+  snooze.style.left = (m + Math.random()*(innerWidth - 2*m - 160)) + 'px';
+  snooze.style.top  = (m + Math.random()*(innerHeight - 2*m - 100)) + 'px';
+}
+snooze.addEventListener('mouseenter', () => {
+  const maxDodges = 3 + SNOOZES*3;
+  if (dodges < maxDodges) { dodges++; placeSnooze();
+    const texts = T.dodge;
+    snooze.textContent = texts[dodges % texts.length];
+  } else { snooze.textContent = T.dodgeEnd; }
+});
+snooze.addEventListener('click', () => { if (finished) return; finished = true; clearInterval(hbTimer); post('snooze'); });
+
+function openFinal() {
+  show('s-final'); hit();
+  let left = 6;
+  $('lockSec').textContent = left;
+  const iv = setInterval(() => {
+    left--; $('lockSec').textContent = left;
+    if (left <= 0) {
+      clearInterval(iv);
+      $('lockmsg').classList.add('hidden');
+      $('hold').classList.remove('hidden'); $('holdhint').classList.remove('hidden');
+      if (SNOOZES >= 2) {
+        $('nosnooze').textContent = T.noSnooze(SNOOZES);
+        $('nosnooze').classList.remove('hidden');
+      } else {
+        snooze.style.left = (innerWidth - 220) + 'px'; snooze.style.top = (innerHeight - 110) + 'px';
+        snooze.classList.remove('hidden');
+      }
+    }
+  }, 1000);
+}
+
+/* ---------------- sequence ---------------- */
+function run() {
+  if (!PRIMARY) { show('s-secondary'); setTimeout(stampLoop, 3200); return; }
+  audioInit();
+  if (SNOOZES > 0) {
+    const a = $('againMsg'); a.classList.remove('hidden');
+    a.textContent = SNOOZES === 1 ? T.again1 : T.againN(SNOOZES + 1);
+  }
+  show('s-intro'); hit(); siren(SNOOZES ? 3.5 : 2.6);
+  countTo($('minsCount'), 0, MINS, 1800);
+  hbTimer = setInterval(heartbeat, 1050);
+
+  const steps = [
+    [6000,  () => { show('s-spine'); hit(); SPINE.start(); }],
+    [15000, () => { SPINE.stop(); show('s-neck'); hit(); NECK.start(); }],
+    [24000, () => { NECK.stop(); show('s-blood'); hit(); BLOOD.start(); }],
+    [32000, () => { BLOOD.stop(); openFinal(); }],
+  ];
+  steps.forEach(([ms, fn]) => setTimeout(fn, ms));
+  setTimeout(stampLoop, 3200);
+}
+
+// ⌃⌥⌘Q held 2s (handled natively) — just visual feedback here
+window.emergency = on => { const e = $('emg'); if (on) { e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } else e.classList.remove('on'); };
+
+// Escape does nothing. That's the point.
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { hit(); } });
+window.addEventListener('load', run);
+</script>
+</body>
+</html>

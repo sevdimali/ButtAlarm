@@ -1,0 +1,36 @@
+# ButtAlarm 🦴
+
+An obnoxious macOS menu-bar app that forces you to stand up and walk every hour.
+
+When time is up, it covers every screen with a full-screen alarm: a siren, a heartbeat, stamps that crack the "glass", and short animations of what sitting does to your spine, neck and blood flow. To close it, you must **press and hold** "I'M UP, WALKING". The snooze button runs away from your cursor, and after two snoozes it is gone.
+
+## Features
+- Menu-bar countdown (`🦴 42`) with pause options (30 min / 1 h / 2 h)
+- If you are idle for 5 minutes, the timer resets: it assumes you already got up
+- Escape does nothing. Emergency exit: hold **⌃⌥⌘Q** for 2 seconds (then it comes back in 15 min)
+- Languages: English and Azerbaijani (menu → Language)
+
+## Install
+Requires macOS 12+ and the Xcode command-line tools.
+
+```sh
+./build.sh
+```
+
+This compiles the app, installs it to `~/Applications/ButtAlarm.app` and registers a LaunchAgent, so it starts on login.
+
+Options for testing:
+```sh
+~/Applications/ButtAlarm.app/Contents/MacOS/ButtAlarm --now --interval 60 --lang en
+```
+
+## Uninstall
+```sh
+launchctl bootout gui/$(id -u)/com.buttalarm.reminder
+rm ~/Library/LaunchAgents/com.buttalarm.reminder.plist
+rm -rf ~/Applications/ButtAlarm.app
+```
+
+---
+
+**AZ:** Hər saat səni durub gəzməyə məcbur edən, zəhlətökən macOS xatırladıcısı. Quraşdırmaq üçün `./build.sh`. Dili menyudan dəyişmək olar.
