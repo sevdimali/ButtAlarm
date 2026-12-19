@@ -81,6 +81,10 @@
   #snooze { position:fixed; padding:10px 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4);
     color:#888; font-size:14px; cursor:pointer; font-family:inherit; transition:left .25s cubic-bezier(.2,.9,.3,1.4), top .25s cubic-bezier(.2,.9,.3,1.4); z-index:20; }
   #snooze:hover { color:#bbb; }
+  #early { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); z-index:20; padding:13px 24px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.28); color:#eee; font:600 15px/1 -apple-system,"SF Pro Display",sans-serif; cursor:pointer; white-space:nowrap;
+    background:linear-gradient(90deg, rgba(255,42,61,.95) calc(var(--p,0) * 100%), rgba(0,0,0,.5) 0); backdrop-filter:blur(6px); }
+  #early:hover { border-color:rgba(255,255,255,.55); }
   .nosnooze { font-size:14px; color:var(--red); opacity:.8; }
   .hidden { display:none !important; }
 
@@ -204,6 +208,7 @@
   </section>
 </div>
 
+<button id="early" class="hidden" data-k="early">✋ Artıq durmuşam — basıb saxla</button>
 <button id="snooze" class="hidden" data-k="snooze">5 dəq sonra 🙈</button>
 <svg id="cracks"></svg>
 <div id="stamps"></div>
@@ -250,6 +255,7 @@ const EN = {
   getUp: 'GET UP.',
   lookMain: 'Look at the main screen 👉',
   snooze: '5 min later 🙈',
+  early: '✋ I\'m already up — press &amp; hold',
   emg: 'Emergency exit — back in 15 min',
   done: 'Nice. Now go! 🚶',
 };
@@ -599,20 +605,25 @@ function stamp() {
 function stampLoop() { stamp(); setTimeout(stampLoop, 2600 + Math.random()*1800); }
 
 /* ---------------- final / buttons ---------------- */
-let holdT = null, holdStart = 0, finished = false;
+let holdT = null, holdStart = 0, finished = false, holdSet = null;
+const setRing = p => $('holdRing').setAttribute('stroke-dashoffset', 503*(1-p));
+const setEarly = p => $('early').style.setProperty('--p', p);
 const HOLD_MS = 2500;
 function holdTick() {
   const p = clamp((performance.now()-holdStart)/HOLD_MS);
-  $('holdRing').setAttribute('stroke-dashoffset', 503*(1-p));
+  holdSet(p);
   if (p >= 1) return finish();
   if (AC && Math.random() < .25) thump(AC.currentTime, 80+p*200, .25);
   holdT = requestAnimationFrame(holdTick);
 }
-function holdDown(e) { e.preventDefault(); if (finished) return; holdStart = performance.now(); holdT = requestAnimationFrame(holdTick); }
-function holdUp() { cancelAnimationFrame(holdT); if (!finished) $('holdRing').setAttribute('stroke-dashoffset', 503); }
-$('hold').addEventListener('mousedown', holdDown);
+const holdDown = set => e => { e.preventDefault(); if (finished) return; cancelAnimationFrame(holdT);
+  holdSet = set; holdStart = performance.now(); holdT = requestAnimationFrame(holdTick); };
+function holdUp() { cancelAnimationFrame(holdT); if (!finished && holdSet) holdSet(0); }
+$('hold').addEventListener('mousedown', holdDown(setRing));
+$('early').addEventListener('mousedown', holdDown(setEarly));
 window.addEventListener('mouseup', holdUp);
 $('hold').addEventListener('mouseleave', holdUp);
+$('early').addEventListener('mouseleave', holdUp);
 
 function finish() {
   finished = true; clearInterval(hbTimer); chime();
@@ -637,6 +648,7 @@ snooze.addEventListener('mouseenter', () => {
 snooze.addEventListener('click', () => { if (finished) return; finished = true; clearInterval(hbTimer); post('snooze'); });
 
 function openFinal() {
+  holdUp(); $('early').classList.add('hidden');
   show('s-final'); hit();
   let left = 6;
   $('lockSec').textContent = left;
@@ -661,6 +673,7 @@ function openFinal() {
 function run() {
   if (!PRIMARY) { show('s-secondary'); setTimeout(stampLoop, 3200); return; }
   audioInit();
+  $('early').classList.remove('hidden');
   if (SNOOZES > 0) {
     const a = $('againMsg'); a.classList.remove('hidden');
     a.textContent = SNOOZES === 1 ? T.again1 : T.againN(SNOOZES + 1);
@@ -675,11 +688,11 @@ function run() {
     [24000, () => { NECK.stop(); show('s-blood'); hit(); BLOOD.start(); }],
     [32000, () => { BLOOD.stop(); openFinal(); }],
   ];
-  steps.forEach(([ms, fn]) => setTimeout(fn, ms));
+  steps.forEach(([ms, fn]) => setTimeout(() => { if (!finished) fn(); }, ms));
   setTimeout(stampLoop, 3200);
 }
 
-// ⌃⌥⌘Q held 2s (handled natively) — just visual feedback here
+// ⌘⇧Esc held 2s (handled natively) — just visual feedback here
 window.emergency = on => { const e = $('emg'); if (on) { e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } else e.classList.remove('on'); };
 
 // Escape does nothing. That's the point.

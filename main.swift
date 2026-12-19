@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var interval: TimeInterval = 3600      // 1 saat
     let snoozeInterval: TimeInterval = 300 // 5 dəqiqə
     let idleReset: TimeInterval = 300      // 5 dəq toxunmasan — demək durub getmisən
+    let overlayIdleDone: TimeInterval = 60 // xəbərdarlıq açıqkən 1 dəq toxunmasan — durub getmisən
+    var overlayShownAt = Date()
 
     var nextFire = Date()
     var sitStart = Date()
@@ -84,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         pauseEndItem = NSMenuItem(title: t("▶︎ Fasiləni bitir", "▶︎ End pause"), action: #selector(endPause), keyEquivalent: "")
         pauseEndItem.target = self
         menu.addItem(pauseEndItem)
-        let hint = NSMenuItem(title: t("Təcili çıxış: ⌃⌥⌘Q — 2 san basıb saxla", "Emergency exit: hold ⌃⌥⌘Q for 2 s"), action: nil, keyEquivalent: "")
+        let hint = NSMenuItem(title: t("Təcili çıxış: ⌘⇧Esc — 2 san basıb saxla", "Emergency exit: hold ⌘⇧Esc for 2 s"), action: nil, keyEquivalent: "")
         hint.isEnabled = false
         menu.addItem(hint)
         menu.addItem(.separator())
@@ -132,6 +134,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func tick() {
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState,
                                                            eventType: CGEventType(rawValue: ~0)!)
+        if !windows.isEmpty && idle >= overlayIdleDone
+            && Date().timeIntervalSince(overlayShownAt) >= overlayIdleDone {
+            // Xəbərdarlığı görən kimi durub getdin — gəzmiş sayılır.
+            markDone()
+        }
         if idle >= idleReset {
             // Kompüterdən uzaqdasan — deməli durmusan. Sayğacı sıfırla.
             if !windows.isEmpty { closeOverlay() }
@@ -175,21 +182,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         updateStatus()
     }
 
-    // MARK: - Emergency escape (⌃⌥⌘Q, 2 san)
+    // MARK: - Emergency escape (⌘⇧Esc, 2 san)
 
     func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] ev in
             guard let self = self else { return ev }
-            let combo: NSEvent.ModifierFlags = [.control, .option, .command]
+            let combo: NSEvent.ModifierFlags = [.command, .shift]
             let modsOK = ev.modifierFlags.intersection(.deviceIndependentFlagsMask).isSuperset(of: combo)
             switch ev.type {
-            case .keyDown where ev.keyCode == 12: // Q
+            case .keyDown where ev.keyCode == 53: // Esc
                 if modsOK {
                     if !self.emergencyHeld { self.startEmergency() }
                     return nil
                 }
-            case .keyUp where ev.keyCode == 12:
+            case .keyUp where ev.keyCode == 53:
                 self.cancelEmergency()
                 return nil
             case .flagsChanged:
@@ -284,8 +291,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             windows.append(w)
             if screen == main { webViews.insert(wv, at: 0) } else { webViews.append(wv) }
         }
+        overlayShownAt = Date()
         NSApp.activate(ignoringOtherApps: true)
         installKeyMonitor()
+    }
+
+    func markDone() {
+        closeOverlay()
+        sitStart = Date()
+        nextFire = Date().addingTimeInterval(interval)
+        snoozeCount = 0
     }
 
     func closeOverlay() {
@@ -303,10 +318,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
         switch action {
         case "done":
-            closeOverlay()
-            sitStart = Date()
-            nextFire = Date().addingTimeInterval(interval)
-            snoozeCount = 0
+            markDone()
         case "snooze":
             closeOverlay()
             snoozeCount += 1
