@@ -4,6 +4,12 @@ An obnoxious macOS menu-bar app that forces you to stand up and walk every hour.
 
 When time is up, it covers every screen with a full-screen alarm: a siren, a heartbeat, stamps that crack the "glass", and short animations of what sitting does to your spine, neck and blood flow. To close it, you must **press and hold** "I'M UP, WALKING". The snooze button runs away from your cursor, and after two snoozes it is gone.
 
+![The final screen: GET UP. WALK.](docs/get-up.jpg)
+
+| Your spine | Your neck | Your blood |
+|:---:|:---:|:---:|
+| ![Spine animation: discs crushed, 185% pressure](docs/spine.jpg) | ![Neck animation: head tilted 60°, 27 kg load](docs/neck.jpg) | ![Blood animation: flow drops to 6%, clot forms](docs/blood.jpg) |
+
 ## Features
 - Menu-bar countdown (`🦴 42`) with pause options (30 min / 1 h / 2 h)
 - If you are idle for 5 minutes, the timer resets: it assumes you already got up
