@@ -66,25 +66,26 @@
   .final .p { margin:20px auto 0; }
   .tips { display:flex; gap:14px; justify-content:center; margin-top:34px; flex-wrap:wrap; }
   .tip { padding:12px 18px; border:1px solid rgba(255,255,255,.14); border-radius:999px; font-size:16px; color:#ddd; background:rgba(255,255,255,.04); backdrop-filter:blur(6px); }
-  .actions { margin-top:44px; display:flex; flex-direction:column; align-items:center; gap:22px; min-height:220px; }
+  .actions { margin-top:30px; display:flex; flex-direction:column; align-items:center; gap:22px; min-height:220px; }
   .lockmsg { font-size:18px; color:var(--dim); font-variant-numeric:tabular-nums; }
   .lockmsg b { color:var(--red); }
 
-  #hold { position:relative; width:150px; height:150px; border-radius:50%; border:none; cursor:pointer; background:var(--red);
-    color:#fff; font-weight:900; font-size:15px; line-height:1.15; letter-spacing:.02em; box-shadow:0 0 0 0 rgba(255,42,61,.6);
-    animation:pulseBtn 1.05s infinite; transition:transform .15s; font-family:inherit; }
-  #hold:active { transform:scale(.94); }
-  #hold svg { position:absolute; inset:-10px; width:170px; height:170px; transform:rotate(-90deg); }
-  #hold circle { fill:none; stroke:#fff; stroke-width:5; stroke-linecap:round; }
-  @keyframes pulseBtn { 0%{box-shadow:0 0 0 0 rgba(255,42,61,.65)} 70%{box-shadow:0 0 0 38px rgba(255,42,61,0)} 100%{box-shadow:0 0 0 0 rgba(255,42,61,0)} }
-  .holdhint { font-size:14px; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
+  .fix { touch-action:none; cursor:grab; overflow:visible; }
+  .fix.drag { cursor:grabbing; }
+  .fix .head { cursor:grab; }
+  .fix .hintArrow { fill:none; stroke:#fff; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:4 18; animation:march .9s linear infinite; }
+  @keyframes march { to { stroke-dashoffset:-44; } }
+  #fixBig { height:270px; width:150px; }
+  .fixhint { font-size:14px; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
+  .fixhint b { color:var(--ink); }
   #snooze { position:fixed; padding:10px 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4);
     color:#888; font-size:14px; cursor:pointer; font-family:inherit; transition:left .25s cubic-bezier(.2,.9,.3,1.4), top .25s cubic-bezier(.2,.9,.3,1.4); z-index:20; }
   #snooze:hover { color:#bbb; }
-  #early { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); z-index:20; padding:13px 24px; border-radius:999px;
-    border:1px solid rgba(255,255,255,.28); color:#eee; font:600 15px/1 -apple-system,"SF Pro Display",sans-serif; cursor:pointer; white-space:nowrap;
-    background:linear-gradient(90deg, rgba(255,42,61,.95) calc(var(--p,0) * 100%), rgba(0,0,0,.5) 0); backdrop-filter:blur(6px); }
-  #early:hover { border-color:rgba(255,255,255,.55); }
+  #early { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:14px;
+    padding:10px 24px 10px 14px; border-radius:22px; border:1px solid rgba(255,255,255,.22); background:rgba(0,0,0,.55); backdrop-filter:blur(8px); }
+  #early svg { height:124px; width:72px; }
+  #early .t { font-size:16px; font-weight:700; color:var(--ink); }
+  #early .s { margin-top:5px; font-size:14px; color:#aaa; }
   .nosnooze { font-size:14px; color:var(--red); opacity:.8; }
   .hidden { display:none !important; }
 
@@ -190,11 +191,8 @@
     </div>
     <div class="actions">
       <div class="lockmsg" id="lockmsg" data-k="lock">Düymələr <b id="lockSec">0</b> saniyəyə açılacaq. Bax və düşün.</div>
-      <button id="hold" class="hidden">
-        <svg viewBox="0 0 170 170"><circle id="holdRing" cx="85" cy="85" r="80" stroke-dasharray="503" stroke-dashoffset="503"/></svg>
-        <span data-k="hold">DURDUM,<br>GƏZİRƏM</span>
-      </button>
-      <div class="holdhint hidden" id="holdhint" data-k="holdHint">Basıb saxla</div>
+      <svg id="fixBig" class="fix hidden" viewBox="60 40 340 740"></svg>
+      <div class="fixhint hidden" id="fixhint" data-k="fixHint">Başından tut, <b>yuxarı çək</b> — belini düzəlt</div>
       <div class="nosnooze hidden" id="nosnooze"></div>
     </div>
   </section>
@@ -208,7 +206,7 @@
   </section>
 </div>
 
-<button id="early" class="hidden" data-k="early">✋ Artıq durmuşam — basıb saxla</button>
+<div id="early" class="hidden"><svg id="fixSmall" class="fix" viewBox="60 40 340 740"></svg><div><div class="t" data-k="earlyT">Artıq durmuşam?</div><div class="s" data-k="earlyS">Başı tut və yuxarı çək ↖</div></div></div>
 <button id="snooze" class="hidden" data-k="snooze">5 dəq sonra 🙈</button>
 <svg id="cracks"></svg>
 <div id="stamps"></div>
@@ -250,12 +248,12 @@ const EN = {
   tip3: '💧 A glass of water',
   tip4: '👀 Look far away for 20 s',
   lock: 'Buttons unlock in <b id="lockSec">0</b> seconds. Look and think.',
-  hold: 'I\'M UP,<br>WALKING',
-  holdHint: 'Press and hold',
+  fixHint: 'Grab the head, <b>pull it up</b> — straighten the spine',
   getUp: 'GET UP.',
   lookMain: 'Look at the main screen 👉',
   snooze: '5 min later 🙈',
-  early: '✋ I\'m already up — press &amp; hold',
+  earlyT: 'Already up?',
+  earlyS: 'Grab the head and pull it up ↖',
   emg: 'Emergency exit — back in 15 min',
   done: 'Nice. Now go! 🚶',
 };
@@ -605,25 +603,102 @@ function stamp() {
 function stampLoop() { stamp(); setTimeout(stampLoop, 2600 + Math.random()*1800); }
 
 /* ---------------- final / buttons ---------------- */
-let holdT = null, holdStart = 0, finished = false, holdSet = null;
-const setRing = p => $('holdRing').setAttribute('stroke-dashoffset', 503*(1-p));
-const setEarly = p => $('early').style.setProperty('--p', p);
-const HOLD_MS = 2500;
-function holdTick() {
-  const p = clamp((performance.now()-holdStart)/HOLD_MS);
-  holdSet(p);
-  if (p >= 1) return finish();
-  if (AC && Math.random() < .25) thump(AC.currentTime, 80+p*200, .25);
-  holdT = requestAnimationFrame(holdTick);
+let finished = false;
+
+/* Əyilmiş skeleti başından tutub yuxarı çəkirsən — onurğa düzələndə xəbərdarlıq bağlanır.
+   Yarıda buraxsan, yenidən əyilir. */
+function pop(k=1) {
+  if (!AC) return;
+  const t = AC.currentTime, len = AC.sampleRate*.05, buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 8);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = buf; f.type='bandpass'; f.frequency.value = 1400 + k*900; f.Q.value = 2; g.gain.value = .9;
+  s.connect(f).connect(g).connect(master); s.start(t);
 }
-const holdDown = set => e => { e.preventDefault(); if (finished) return; cancelAnimationFrame(holdT);
-  holdSet = set; holdStart = performance.now(); holdT = requestAnimationFrame(holdTick); };
-function holdUp() { cancelAnimationFrame(holdT); if (!finished && holdSet) holdSet(0); }
-$('hold').addEventListener('mousedown', holdDown(setRing));
-$('early').addEventListener('mousedown', holdDown(setEarly));
-window.addEventListener('mouseup', holdUp);
-$('hold').addEventListener('mouseleave', holdUp);
-$('early').addEventListener('mouseleave', holdUp);
+function groan() {
+  if (!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t+.45);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t+.5);
+  o.connect(g).connect(master); o.start(t); o.stop(t+.5);
+}
+function makeFixer(svg, pullPx) {
+  const NS = 'http://www.w3.org/2000/svg', N = 20;
+  const mk = (tag, attrs, parent=svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const glow = mk('circle', {r:120, fill:'#ff2a3d', opacity:0, filter:'blur(18px)'});
+  const discs = [], verts = [];
+  for (let i=0;i<N-1;i++) discs.push(mk('ellipse', {rx:20, ry:5}));
+  for (let i=0;i<N;i++) { const g = mk('g', {}), w = 30 + (i/(N-1))*30, h = 14 + (i/(N-1))*9;
+    mk('rect', {x:-w/2, y:-h/2, width:w, height:h, rx:5, fill:'#e2dacb'}, g);
+    mk('path', {d:`M${-w/2} 0 L${-w/2-16} ${h*.2}`, stroke:'#bfb6a5', 'stroke-width':5, 'stroke-linecap':'round'}, g);
+    verts.push(g); }
+  const pelvis = mk('path', {fill:'#d5ccbb'});
+  const arrow = mk('path', {class:'hintArrow'});
+  const skull = mk('ellipse', {class:'head', rx:62, ry:56, fill:'#ece5d8'});
+  const eye = mk('circle', {r:11, fill:'#060608', 'pointer-events':'none'});
+  const pts = p => { const out = [];
+    for (let i=0;i<N;i++) { const t = i/(N-1);
+      const hx = 200 + 24*Math.sin(3*Math.PI*t), sx = 200 - 58*Math.sin(Math.PI*t) + (t<.32 ? 105*Math.pow(1-t/.32,2) : 0);
+      const y0 = 150 + t*500, y1 = 205 + t*450 + (t<.32 ? 40*Math.pow(1-t/.32,2) : 0);
+      out.push([lerp(hx, sx, p), lerp(y0, y1, p)]); }
+    return out; };
+  const ang = (P,i) => { const a = P[Math.max(0,i-1)], b = P[Math.min(N-1,i+1)]; return Math.atan2(b[1]-a[1], b[0]-a[0])*180/Math.PI - 90; };
+  const headAt = p => { const P = pts(p), a0 = (ang(P,0)+90)*Math.PI/180; return [P[0][0] - Math.cos(a0)*58 + 10, P[0][1] - Math.sin(a0)*58]; };
+  const H0 = headAt(0), H1 = headAt(1);
+  const dir = (() => { const dx = H0[0]-H1[0], dy = H0[1]-H1[1], L = Math.hypot(dx,dy); return [dx/L, dy/L]; })();
+
+  let p = 1, drag = null, spring = null, done = false, lastStep = 10;
+  function draw() {
+    const P = pts(p);
+    for (let i=0;i<N;i++) verts[i].setAttribute('transform', `translate(${P[i][0]},${P[i][1]}) rotate(${ang(P,i)})`);
+    for (let i=0;i<N-1;i++) {
+      const mx = (P[i][0]+P[i+1][0])/2, my = (P[i][1]+P[i+1][1])/2, t = i/(N-2), lumbar = i >= 15 ? 1 : .35, hot = clamp(p*lumbar*1.1);
+      discs[i].setAttribute('transform', `translate(${mx},${my}) rotate(${ang(P,i)})`);
+      discs[i].setAttribute('rx', 16 + t*20); discs[i].setAttribute('ry', 5*(1 - p*.5*lumbar));
+      discs[i].setAttribute('fill', `rgb(${Math.round(lerp(94,255,hot))},${Math.round(lerp(200,42,hot))},${Math.round(lerp(232,61,hot))})`);
+    }
+    const [hx, hy] = headAt(p), tilt = ang(P,0);
+    skull.setAttribute('cx', hx); skull.setAttribute('cy', hy); skull.setAttribute('transform', `rotate(${tilt} ${hx} ${hy})`);
+    eye.setAttribute('cx', hx + 28*Math.cos(tilt*Math.PI/180)); eye.setAttribute('cy', hy - 6 + 28*Math.sin(tilt*Math.PI/180));
+    const b = P[N-1];
+    pelvis.setAttribute('d', `M${b[0]-50} ${b[1]+10} Q ${b[0]-70} ${b[1]+70} ${b[0]-20} ${b[1]+95} L ${b[0]+30} ${b[1]+70} Q ${b[0]+60} ${b[1]+30} ${b[0]+30} ${b[1]+8} Z`);
+    const pp = [(P[16][0]+P[17][0])/2, (P[16][1]+P[17][1])/2];
+    glow.setAttribute('cx', pp[0]); glow.setAttribute('cy', pp[1]); glow.setAttribute('opacity', clamp(p*1.2-.2)*.55);
+    // ipucu oxu: başdan düz vəziyyətə doğru
+    arrow.setAttribute('d', `M${hx-70} ${hy-20} Q ${(hx+H0[0])/2-60} ${Math.min(hy,H0[1])-90} ${H0[0]-40} ${H0[1]-40}`);
+    arrow.setAttribute('opacity', drag || done ? 0 : .55);
+  }
+  function release() {
+    if (!drag) return; drag = null; svg.classList.remove('drag');
+    if (done || p < .02) return;
+    groan();
+    const from = p, t0 = performance.now();
+    (function back(now) { const k = clamp((now-t0)/550); p = lerp(from, 1, 1 - Math.pow(1-k, 3)); lastStep = 10; draw(); if (k < 1 && !drag) spring = requestAnimationFrame(back); })(t0);
+  }
+  svg.addEventListener('pointerdown', e => {
+    if (done || finished) return; e.preventDefault();
+    cancelAnimationFrame(spring); try { svg.setPointerCapture(e.pointerId); } catch (_) {} svg.classList.add('drag');
+    drag = {x:e.clientX, y:e.clientY, p}; draw();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag || done) return;
+    const prog = ((e.clientX-drag.x)*dir[0] + (e.clientY-drag.y)*dir[1]) / pullPx;
+    p = clamp(drag.p - prog);
+    const step = Math.floor(p*10);
+    if (step < lastStep) { pop(1-p); lastStep = step; } else if (step > lastStep) lastStep = step;
+    if (p <= .02) { p = 0; done = true; svg.classList.remove('drag');
+      [0,90,170].forEach((ms,i) => setTimeout(() => pop(1.4+i*.3), ms));
+      setTimeout(finish, 260); }
+    draw();
+  });
+  svg.addEventListener('pointerup', release);
+  svg.addEventListener('pointercancel', release);
+  svg.addEventListener('lostpointercapture', release);
+  draw();
+  return { stop() { cancelAnimationFrame(spring); drag = null; svg.classList.remove('drag'); } };
+}
+const fixBig = makeFixer($('fixBig'), 230);
+const fixSmall = makeFixer($('fixSmall'), 180);
 
 function finish() {
   finished = true; clearInterval(hbTimer); chime();
@@ -648,7 +723,7 @@ snooze.addEventListener('mouseenter', () => {
 snooze.addEventListener('click', () => { if (finished) return; finished = true; clearInterval(hbTimer); post('snooze'); });
 
 function openFinal() {
-  holdUp(); $('early').classList.add('hidden');
+  fixSmall.stop(); $('early').classList.add('hidden');
   show('s-final'); hit();
   let left = 6;
   $('lockSec').textContent = left;
@@ -657,7 +732,7 @@ function openFinal() {
     if (left <= 0) {
       clearInterval(iv);
       $('lockmsg').classList.add('hidden');
-      $('hold').classList.remove('hidden'); $('holdhint').classList.remove('hidden');
+      $('fixBig').classList.remove('hidden'); $('fixhint').classList.remove('hidden');
       if (SNOOZES >= 2) {
         $('nosnooze').textContent = T.noSnooze(SNOOZES);
         $('nosnooze').classList.remove('hidden');
