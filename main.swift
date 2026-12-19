@@ -18,6 +18,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let overlayIdleDone: TimeInterval = 60 // xəbərdarlıq açıqkən 1 dəq toxunmasan — durub getmisən
     var overlayShownAt = Date()
 
+    // Bağlama tapşırığı hər dəfə dəyişir: onurğa → boyun → tromb
+    let fixKinds = ["spine", "neck", "clot"]
+    var fixIndex = Int.random(in: 0..<3)
+
+    // "Gəzdim" dedikdən sonrakı 5 dəqiqəni izləyirik: dərhal oturub işləyirsə, küncdə şirin mesaj
+    let toaster = Toaster()
+    let watchWindow: TimeInterval = 300     // 5 dəq izlə
+    let watchGrace: TimeInterval = 20       // ilk 20 san-ni sayma (pəncərələri bağlayır, qalxır)
+    let walkedIdle: TimeInterval = 60       // 1 dəq toxunmasa — həqiqətən gedib, izləməni dayandır
+    let activeToNag = 6                     // ~30 san aktivlik (5 san-lik 6 yoxlama) → mesaj
+    let nagGap: TimeInterval = 75           // mesajlar arası ən az 75 san
+    let maxNags = 3                         // bir dəfədə ən çox 3 mesaj
+    var watchStart: Date?
+    var activeSamples = 0
+    var nagsShown = 0
+    var lastNag = Date.distantPast
+
     var nextFire = Date()
     var sitStart = Date()
     var snoozeCount = 0
@@ -58,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         wsnc.addObserver(self, selector: #selector(didWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
 
         if args.contains("--now") { showOverlay() }
+        if args.contains("--toast") {   // test: bir mesaj göstər
+            let (e, txt) = toaster.nextMessage(lang: lang)
+            toaster.show(emoji: e, text: txt)
+        }
         tick()
     }
 
@@ -134,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func tick() {
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState,
                                                            eventType: CGEventType(rawValue: ~0)!)
+        checkCheating(idle: idle)
         if !windows.isEmpty && idle >= overlayIdleDone
             && Date().timeIntervalSince(overlayShownAt) >= overlayIdleDone {
             // Xəbərdarlığı görən kimi durub getdin — gəzmiş sayılır.
@@ -158,6 +180,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             showOverlay()
         }
         updateStatus()
+    }
+
+    // MARK: - "Həqiqətən gəzdin?" yoxlaması
+
+    func startWatch() {
+        watchStart = Date()
+        activeSamples = 0
+        nagsShown = 0
+        lastNag = .distantPast
+    }
+
+    func checkCheating(idle: TimeInterval) {
+        guard let start = watchStart else { return }
+        let elapsed = Date().timeIntervalSince(start)
+        if elapsed >= watchWindow || idle >= walkedIdle || !windows.isEmpty || nagsShown >= maxNags {
+            watchStart = nil   // ya vaxt bitdi, ya da həqiqətən gedib
+            return
+        }
+        guard elapsed >= watchGrace else { return }
+        if idle < 5 { activeSamples += 1 }
+        if activeSamples >= activeToNag && Date().timeIntervalSince(lastNag) >= nagGap {
+            let (e, txt) = toaster.nextMessage(lang: lang)
+            toaster.show(emoji: e, text: txt)
+            nagsShown += 1
+            lastNag = Date()
+            activeSamples = 0
+        }
     }
 
     @objc func didWake() {
@@ -237,6 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         sitStart = Date()
         nextFire = Date().addingTimeInterval(interval)
         snoozeCount = 0
+        startWatch()
         updateStatus()
     }
 
@@ -253,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // MARK: - Overlay
 
     func showOverlay() {
+        toaster.dismiss(animated: false)
         guard windows.isEmpty,
               let url = Bundle.main.url(forResource: "overlay", withExtension: "html") else { return }
         let mins = max(1, Int(Date().timeIntervalSince(sitStart) / 60))
@@ -283,6 +334,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 URLQueryItem(name: "mins", value: String(mins)),
                 URLQueryItem(name: "snoozes", value: String(snoozeCount)),
                 URLQueryItem(name: "lang", value: lang),
+                URLQueryItem(name: "fix", value: fixKinds[fixIndex % fixKinds.count]),
             ]
             wv.loadFileURL(comps.url!, allowingReadAccessTo: url.deletingLastPathComponent())
 
@@ -292,6 +344,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if screen == main { webViews.insert(wv, at: 0) } else { webViews.append(wv) }
         }
         overlayShownAt = Date()
+        fixIndex += 1
         NSApp.activate(ignoringOtherApps: true)
         installKeyMonitor()
     }
@@ -319,6 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         switch action {
         case "done":
             markDone()
+            startWatch()
         case "snooze":
             closeOverlay()
             snoozeCount += 1

@@ -2,9 +2,14 @@
 
 An obnoxious macOS menu-bar app that forces you to stand up and walk every hour.
 
-When time is up, it covers every screen with a full-screen alarm: a siren, a heartbeat, stamps that crack the "glass", and short animations of what sitting does to your spine, neck and blood flow. To close it, you must **grab the slumped skeleton by its head and pull it upright**. Let go halfway and the spine slumps back. The snooze button runs away from your cursor, and after two snoozes it is gone.
+When time is up, it covers every screen with a full-screen alarm: a siren, a heartbeat, stamps that crack the "glass", and short animations of what sitting does to your spine, neck and blood flow. To close it, you have to fix what sitting broke. Each alarm picks a different challenge:
+- 🦴 **Spine**: grab the slumped skeleton by its head and pull it upright
+- 🙆 **Neck**: lift the head that is bent toward the laptop back up
+- 🩸 **Clot**: rub the clot back and forth until the blood flows again
 
-Already standing up? The small **"Already up?"** skeleton at the bottom works the same way from the very first second. Or just walk away: if you don't touch the mouse or keyboard for 1 minute while the alarm is open, it counts as a walk and closes itself.
+Give up halfway and it slumps (or clots) back. The snooze button runs away from your cursor, and after two snoozes it is gone.
+
+Already standing up? The small **"Already up?"** version of the challenge at the bottom works from the very first second. Or just walk away: if you don't touch the mouse or keyboard for 1 minute while the alarm is open, it counts as a walk and closes itself.
 
 ![The final screen: GET UP. WALK.](docs/get-up.jpg)
 
@@ -15,6 +20,7 @@ Already standing up? The small **"Already up?"** skeleton at the bottom works th
 ## Features
 - Menu-bar countdown (`🦴 42`) with pause options (30 min / 1 h / 2 h)
 - If you are idle for 5 minutes, the timer resets: it assumes you already got up
+- Said you walked but went straight back to the mouse? For the next 5 minutes ButtAlarm notices, and a small, friendly message pops up in the corner ("Was that a walk or a chair-to-chair transfer?"). At most 3 messages, click to dismiss
 - Escape does nothing. Emergency exit: hold **⌘⇧Esc** for 2 seconds (then it comes back in 15 min)
 - Languages: English and Azerbaijani (menu → Language)
 

@@ -75,7 +75,6 @@
   .fix .head { cursor:grab; }
   .fix .hintArrow { fill:none; stroke:#fff; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:4 18; animation:march .9s linear infinite; }
   @keyframes march { to { stroke-dashoffset:-44; } }
-  #fixBig { height:270px; width:150px; }
   .fixhint { font-size:14px; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
   .fixhint b { color:var(--ink); }
   #snooze { position:fixed; padding:10px 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.4);
@@ -83,7 +82,6 @@
   #snooze:hover { color:#bbb; }
   #early { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:20; display:flex; align-items:center; gap:14px;
     padding:10px 24px 10px 14px; border-radius:22px; border:1px solid rgba(255,255,255,.22); background:rgba(0,0,0,.55); backdrop-filter:blur(8px); }
-  #early svg { height:124px; width:72px; }
   #early .t { font-size:16px; font-weight:700; color:var(--ink); }
   #early .s { margin-top:5px; font-size:14px; color:#aaa; }
   .nosnooze { font-size:14px; color:var(--red); opacity:.8; }
@@ -192,7 +190,7 @@
     <div class="actions">
       <div class="lockmsg" id="lockmsg" data-k="lock">Düymələr <b id="lockSec">0</b> saniyəyə açılacaq. Bax və düşün.</div>
       <svg id="fixBig" class="fix hidden" viewBox="60 40 340 740"></svg>
-      <div class="fixhint hidden" id="fixhint" data-k="fixHint">Başından tut, <b>yuxarı çək</b> — belini düzəlt</div>
+      <div class="fixhint hidden" id="fixhint">Başından tut, <b>yuxarı çək</b> — belini düzəlt</div>
       <div class="nosnooze hidden" id="nosnooze"></div>
     </div>
   </section>
@@ -206,7 +204,7 @@
   </section>
 </div>
 
-<div id="early" class="hidden"><svg id="fixSmall" class="fix" viewBox="60 40 340 740"></svg><div><div class="t" data-k="earlyT">Artıq durmuşam?</div><div class="s" data-k="earlyS">Başı tut və yuxarı çək ↖</div></div></div>
+<div id="early" class="hidden"><svg id="fixSmall" class="fix" viewBox="60 40 340 740"></svg><div><div class="t" data-k="earlyT">Artıq durmuşam?</div><div class="s">Başı tut və yuxarı çək ↖</div></div></div>
 <button id="snooze" class="hidden" data-k="snooze">5 dəq sonra 🙈</button>
 <svg id="cracks"></svg>
 <div id="stamps"></div>
@@ -248,18 +246,21 @@ const EN = {
   tip3: '💧 A glass of water',
   tip4: '👀 Look far away for 20 s',
   lock: 'Buttons unlock in <b id="lockSec">0</b> seconds. Look and think.',
-  fixHint: 'Grab the head, <b>pull it up</b> — straighten the spine',
   getUp: 'GET UP.',
   lookMain: 'Look at the main screen 👉',
   snooze: '5 min later 🙈',
   earlyT: 'Already up?',
-  earlyS: 'Grab the head and pull it up ↖',
   emg: 'Emergency exit — back in 15 min',
   done: 'Nice. Now go! 🚶',
 };
 const T = {
   az: {
-    kgUnit: 'kq', tilt: 'baş əyilməsi', clot: 'TROMB',
+    kgUnit: 'kq', tilt: 'baş əyilməsi', clot: 'TROMB', flowWord: 'axın',
+    fix: {
+      spine: ['Başından tut, <b>yuxarı çək</b> — belini düzəlt', 'Başı tut, yuxarı çək ↖'],
+      neck:  ['Başı tut, <b>geri qaldır</b> — boynunu xilas et', 'Başı geri qaldır ↖'],
+      clot:  ['Trombu <b>sağa-sola ov</b> — qanı yenidən axıt', 'Trombu sağa-sola ov ↔'],
+    },
     stamps: ['OTURMAQ ÖLDÜRÜR', 'BELİN AĞLAYIR', 'DİSK ƏZİLİR', 'BOYNUNDA 27 KQ', 'QAN DURUR',
       'TROMB RİSKİ', 'QALX!', 'TƏNBƏLLİK = AĞRI', 'BEL AĞRISI №1', 'HƏRƏKƏT ET', 'ONURĞAN ƏYİLİR', 'İNDİ!'],
     dodge: ['5 dəq sonra 🙈','tuta bilmədin 😏','yenə? 🤡','tənbəllik 🐌','belin ağlayır 😭','qaç-qaç 🏃'],
@@ -269,7 +270,12 @@ const T = {
     againN: n => `Bu artıq ${n}-ci dəfədir!`,
   },
   en: {
-    kgUnit: 'kg', tilt: 'head tilt', clot: 'CLOT',
+    kgUnit: 'kg', tilt: 'head tilt', clot: 'CLOT', flowWord: 'flow',
+    fix: {
+      spine: ['Grab the head, <b>pull it up</b> — straighten the spine', 'Grab the head, pull it up ↖'],
+      neck:  ['Grab the head, <b>lift it back</b> — save your neck', 'Lift the head back ↖'],
+      clot:  ['<b>Rub the clot</b> back and forth — get the blood flowing', 'Rub the clot back and forth ↔'],
+    },
     stamps: ['SITTING KILLS', 'YOUR BACK IS CRYING', 'DISCS CRUSHED', '27 KG ON YOUR NECK', 'BLOOD STALLS',
       'CLOT RISK', 'GET UP!', 'LAZY = PAIN', 'BACK PAIN #1', 'MOVE', 'SPINE BENDING', 'NOW!'],
     dodge: ['5 min later 🙈','missed me 😏','again? 🤡','lazybones 🐌','your back is crying 😭','catch me 🏃'],
@@ -605,26 +611,88 @@ function stampLoop() { stamp(); setTimeout(stampLoop, 2600 + Math.random()*1800)
 /* ---------------- final / buttons ---------------- */
 let finished = false;
 
-/* Əyilmiş skeleti başından tutub yuxarı çəkirsən — onurğa düzələndə xəbərdarlıq bağlanır.
-   Yarıda buraxsan, yenidən əyilir. */
-function pop(k=1) {
-  if (!AC) return;
-  const t = AC.currentTime, len = AC.sampleRate*.05, buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
-  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 8);
-  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
-  s.buffer = buf; f.type='bandpass'; f.frequency.value = 1400 + k*900; f.Q.value = 2; g.gain.value = .9;
-  s.connect(f).connect(g).connect(master); s.start(t);
+/* ---------------- fix challenges ----------------
+   Xəbərdarlığı bağlamaq üçün hər dəfə fərqli tapşırıq:
+   spine — əyilmiş onurğanı başından tutub düzəlt
+   neck  — ekrana əyilmiş başı geri qaldır
+   clot  — damardakı trombu sağa-sola ovub qanı axıt */
+const FIX_KINDS = ['spine', 'neck', 'clot'];
+const FIX = FIX_KINDS.includes(Q.get('fix')) ? Q.get('fix') : FIX_KINDS[Math.floor(Math.random()*3)];
+const SVGNS = 'http://www.w3.org/2000/svg';
+const mkSvg = (parent, tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const kgAtAngle = a => { const K = [[0,5],[15,12],[30,18],[45,22],[60,27]];
+  for (let i=1;i<K.length;i++) if (a <= K[i][0]) { const [a0,k0] = K[i-1], [a1,k1] = K[i]; return lerp(k0,k1,(a-a0)/(a1-a0)); } return 27; };
+
+function noiseBurst(dur, shape) {
+  const len = Math.floor(AC.sampleRate*dur), buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * shape(i/len);
+  const s = AC.createBufferSource(); s.buffer = buf; return s;
 }
-function groan() {
+function pop(k=1) {           // fəqərə şaqqıltısı
+  if (!AC) return;
+  const s = noiseBurst(.05, x => Math.pow(1-x, 8)), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type='bandpass'; f.frequency.value = 1400 + k*900; f.Q.value = 2; g.gain.value = .9;
+  s.connect(f).connect(g).connect(master); s.start();
+}
+function groan() {            // yarıda buraxanda
   if (!AC) return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t+.45);
   g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t+.5);
   o.connect(g).connect(master); o.start(t); o.stop(t+.5);
 }
-function makeFixer(svg, pullPx) {
-  const NS = 'http://www.w3.org/2000/svg', N = 20;
-  const mk = (tag, attrs, parent=svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+function squish() {           // trombu ovanda
+  if (!AC) return;
+  const s = noiseBurst(.09, x => Math.sin(Math.PI*x)), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type='lowpass'; f.frequency.value = 450 + Math.random()*350; g.gain.value = .7;
+  s.connect(f).connect(g).connect(master); s.start();
+}
+function whoosh() {           // qan yenidən axanda
+  if (!AC) return;
+  const t = AC.currentTime, s = noiseBurst(.8, x => Math.sin(Math.PI*x)), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type='bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(2600, t+.8); g.gain.value = .6;
+  s.connect(f).connect(g).connect(master); s.start(t);
+}
+
+/* Başı (ui.p 1 → 0) sürüşdürüb düzəltmək — onurğa və boyun üçün ortaq məntiq.
+   Yarıda buraxsan, yenidən əyilir. */
+function dragFixer(svg, pullPx, scene) {
+  const H0 = scene.headAt(0), H1 = scene.headAt(1);
+  const L = Math.hypot(H0[0]-H1[0], H0[1]-H1[1]), dir = [(H0[0]-H1[0])/L, (H0[1]-H1[1])/L];
+  const ui = { p:1, drag:null, done:false, H0 };
+  let spring = null, lastStep = 10;
+  const draw = () => scene.draw(ui);
+  function release() {
+    if (!ui.drag) return; ui.drag = null; svg.classList.remove('drag');
+    if (ui.done) return;
+    groan();
+    const from = ui.p, t0 = performance.now();
+    (function back(now) { const k = clamp((now-t0)/550); ui.p = lerp(from, 1, 1 - Math.pow(1-k, 3)); lastStep = 10; draw();
+      if (k < 1 && !ui.drag) spring = requestAnimationFrame(back); })(t0);
+  }
+  svg.addEventListener('pointerdown', e => {
+    if (ui.done || finished) return; e.preventDefault();
+    cancelAnimationFrame(spring); try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    svg.classList.add('drag'); ui.drag = {x:e.clientX, y:e.clientY, p:ui.p}; draw();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!ui.drag || ui.done) return;
+    const prog = ((e.clientX-ui.drag.x)*dir[0] + (e.clientY-ui.drag.y)*dir[1]) / pullPx;
+    ui.p = clamp(ui.drag.p - prog);
+    const step = Math.floor(ui.p*10);
+    if (step < lastStep) { pop(1-ui.p); lastStep = step; } else if (step > lastStep) lastStep = step;
+    if (ui.p <= .02) { ui.p = 0; ui.done = true; svg.classList.remove('drag');
+      [0,90,170].forEach((ms,i) => setTimeout(() => pop(1.4+i*.3), ms));
+      setTimeout(finish, 260); }
+    draw();
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t => svg.addEventListener(t, release));
+  draw();
+  return { stop() { cancelAnimationFrame(spring); ui.drag = null; svg.classList.remove('drag'); } };
+}
+
+function spineScene(svg) {
+  const N = 20, mk = (tag, attrs, parent=svg) => mkSvg(parent, tag, attrs);
   const glow = mk('circle', {r:120, fill:'#ff2a3d', opacity:0, filter:'blur(18px)'});
   const discs = [], verts = [];
   for (let i=0;i<N-1;i++) discs.push(mk('ellipse', {rx:20, ry:5}));
@@ -644,12 +712,8 @@ function makeFixer(svg, pullPx) {
     return out; };
   const ang = (P,i) => { const a = P[Math.max(0,i-1)], b = P[Math.min(N-1,i+1)]; return Math.atan2(b[1]-a[1], b[0]-a[0])*180/Math.PI - 90; };
   const headAt = p => { const P = pts(p), a0 = (ang(P,0)+90)*Math.PI/180; return [P[0][0] - Math.cos(a0)*58 + 10, P[0][1] - Math.sin(a0)*58]; };
-  const H0 = headAt(0), H1 = headAt(1);
-  const dir = (() => { const dx = H0[0]-H1[0], dy = H0[1]-H1[1], L = Math.hypot(dx,dy); return [dx/L, dy/L]; })();
-
-  let p = 1, drag = null, spring = null, done = false, lastStep = 10;
-  function draw() {
-    const P = pts(p);
+  return { headAt, draw(ui) {
+    const p = ui.p, P = pts(p);
     for (let i=0;i<N;i++) verts[i].setAttribute('transform', `translate(${P[i][0]},${P[i][1]}) rotate(${ang(P,i)})`);
     for (let i=0;i<N-1;i++) {
       const mx = (P[i][0]+P[i+1][0])/2, my = (P[i][1]+P[i+1][1])/2, t = i/(N-2), lumbar = i >= 15 ? 1 : .35, hot = clamp(p*lumbar*1.1);
@@ -664,41 +728,126 @@ function makeFixer(svg, pullPx) {
     pelvis.setAttribute('d', `M${b[0]-50} ${b[1]+10} Q ${b[0]-70} ${b[1]+70} ${b[0]-20} ${b[1]+95} L ${b[0]+30} ${b[1]+70} Q ${b[0]+60} ${b[1]+30} ${b[0]+30} ${b[1]+8} Z`);
     const pp = [(P[16][0]+P[17][0])/2, (P[16][1]+P[17][1])/2];
     glow.setAttribute('cx', pp[0]); glow.setAttribute('cy', pp[1]); glow.setAttribute('opacity', clamp(p*1.2-.2)*.55);
-    // ipucu oxu: başdan düz vəziyyətə doğru
+    const H0 = ui.H0;
     arrow.setAttribute('d', `M${hx-70} ${hy-20} Q ${(hx+H0[0])/2-60} ${Math.min(hy,H0[1])-90} ${H0[0]-40} ${H0[1]-40}`);
-    arrow.setAttribute('opacity', drag || done ? 0 : .55);
+    arrow.setAttribute('opacity', ui.drag || ui.done ? 0 : .55);
+  } };
+}
+
+function neckScene(svg, small) {
+  const mk = (tag, attrs) => mkSvg(svg, tag, attrs);
+  const S = {stroke:'#e9e2d4', 'stroke-width':16, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill:'none'};
+  const furn = {stroke:'#3a3740', 'stroke-width':10, 'stroke-linecap':'round', fill:'none'};
+  mk('path', {...furn, d:'M120 430 L270 430 M135 430 L135 570 M255 430 L255 570 M110 300 L120 430'});   // stul
+  mk('path', {...furn, d:'M330 370 L540 370 M520 370 L520 570'});                                       // masa
+  mk('path', {d:'M410 368 L470 368 L492 300', stroke:'#77737f', 'stroke-width':8, 'stroke-linecap':'round', fill:'none'}); // noutbuk
+  const legs = mk('path', S), torso = mk('path', S), arm = mk('path', {...S, 'stroke-width':13});
+  const glow = mk('circle', {r:60, fill:'#ff2a3d', opacity:0, filter:'blur(14px)'});
+  const neck = mk('path', {...S, 'stroke-width':14});
+  const arrow = mk('path', {class:'hintArrow'});
+  const head = mk('circle', {class:'head', r:38, fill:'#e9e2d4'});
+  const kgTxt = mk('text', {fill:'#ff2a3d', 'font-size':30, 'font-weight':900, 'text-anchor':'middle', 'pointer-events':'none'});
+  const geo = p => {
+    const hip = [190, 420], ta = lerp(-4, 22, p)*Math.PI/180, na = lerp(0, 60, p);
+    const sh = [hip[0] + 165*Math.sin(ta), hip[1] - 165*Math.cos(ta)], nb = ta + na*Math.PI/180;
+    const ne = [sh[0] + 42*Math.sin(nb), sh[1] - 42*Math.cos(nb)], hc = [ne[0] + 40*Math.sin(nb), ne[1] - 40*Math.cos(nb)];
+    return {hip, ta, na, sh, ne, hc};
+  };
+  return { headAt: p => geo(p).hc, draw(ui) {
+    const p = ui.p, {hip, ta, na, sh, ne, hc} = geo(p), H0 = ui.H0;
+    const mid = [hip[0] + 90*Math.sin(ta) - 18*p, hip[1] - 90*Math.cos(ta)];
+    torso.setAttribute('d', `M${hip[0]} ${hip[1]} Q ${mid[0]-10*p} ${mid[1]} ${sh[0]} ${sh[1]}`);
+    legs.setAttribute('d', `M${hip[0]} ${hip[1]} L 330 425 L 335 565 L 370 565`);
+    arm.setAttribute('d', `M${sh[0]} ${sh[1]+10} L ${lerp(300,320,p)} ${lerp(330,350,p)} L 415 362`);
+    neck.setAttribute('d', `M${sh[0]} ${sh[1]} L ${ne[0]} ${ne[1]}`);
+    head.setAttribute('cx', hc[0]); head.setAttribute('cy', hc[1]);
+    const kg = kgAtAngle(na), danger = clamp((kg-5)/22);
+    neck.setAttribute('stroke', `rgb(${Math.round(lerp(233,255,danger))},${Math.round(lerp(226,42,danger))},${Math.round(lerp(212,61,danger))})`);
+    glow.setAttribute('cx', ne[0]); glow.setAttribute('cy', ne[1]); glow.setAttribute('opacity', danger*.6);
+    kgTxt.setAttribute('x', hc[0]+48); kgTxt.setAttribute('y', hc[1]+10); kgTxt.setAttribute('text-anchor', 'start');
+    kgTxt.textContent = small ? '' : Math.round(kg) + ' ' + T.kgUnit;
+    arrow.setAttribute('d', `M${hc[0]+10} ${hc[1]-55} Q ${(hc[0]+H0[0])/2+20} ${Math.min(hc[1],H0[1])-95} ${H0[0]-10} ${H0[1]-50}`);
+    arrow.setAttribute('opacity', ui.drag || ui.done || small ? 0 : .55);
+  } };
+}
+
+/* Trombu sağa-sola ovmaq. Nə qədər çox ovsan, tromb bir o qədər əriyir və qan sürətlənir.
+   Ovmağı dayandırsan, yavaş-yavaş yenidən yığılır. */
+function clotFixer(svg, rubPx, small) {
+  const mk = (tag, attrs, parent=svg) => mkSvg(parent, tag, attrs);
+  const W = 400, tw = 30, CU = .5, Y = u => 100 + 30*Math.sin(u*Math.PI*2);
+  let d = ''; for (let i=0;i<=60;i++) { const u = i/60; d += (i ? ' L' : 'M') + (u*W).toFixed(1) + ' ' + Y(u).toFixed(1); }
+  mk('path', {d, fill:'none', stroke:'rgba(120,20,40,.35)', 'stroke-width':tw*2+8, 'stroke-linecap':'round'});
+  mk('path', {d, fill:'none', stroke:'rgba(40,6,14,.95)', 'stroke-width':tw*2, 'stroke-linecap':'round'});
+  const glow = mk('circle', {cx:CU*W, cy:Y(CU), r:70, fill:'#ff2a3d', opacity:.5, filter:'blur(16px)', 'pointer-events':'none'});
+  const cells = Array.from({length:34}, () => ({u:Math.random(), o:Math.random()-.5, s:.6+Math.random()*.8, r:5+Math.random()*4}));
+  cells.forEach(c => c.el = mk('ellipse', {rx:c.r*1.3, ry:c.r, 'pointer-events':'none'}));
+  const clot = Array.from({length:24}, () => { const a = Math.random()*6.28, rr = Math.random()*26;
+    return {x:CU*W + Math.cos(a)*rr*1.3, y:Y(CU) + Math.sin(a)*rr, r:7+Math.random()*6}; });
+  clot.forEach(k => k.el = mk('circle', {cx:k.x, cy:k.y, r:k.r, fill:'#5a0a14', stroke:'#7a1020', 'stroke-width':2, 'pointer-events':'none'}));
+  const arrow = mk('path', {d:'M150 22 L250 22 M150 22 l13 -10 M150 22 l13 10 M250 22 l-13 -10 M250 22 l-13 10',
+    fill:'none', stroke:'#fff', 'stroke-width':small ? 8 : 5, 'stroke-linecap':'round', 'stroke-linejoin':'round', opacity:.5, 'pointer-events':'none'});
+  const flowTxt = mk('text', {x:200, y:194, fill:'#8a8790', 'font-size':20, 'font-weight':700, 'text-anchor':'middle', 'pointer-events':'none'});
+  svg.style.cursor = 'ew-resize';
+
+  let prog = 0, drag = null, done = false, lastDir = 0, running = true, last = performance.now();
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(.1, (now - last)/1000); last = now;
+    if (!drag && !done) prog = Math.max(0, prog - dt*.06);
+    if (svg.getClientRects().length) {
+      const speed = done ? 1.6 : lerp(.08, .9, prog);
+      for (const c of cells) {
+        let v = .12*c.s*speed*dt;
+        const near = CU - c.u;
+        if (!done && near > 0 && near < .14) v *= lerp(clamp(near/.14, .08), 1, prog);   // trombun önündə yığılır
+        c.u += v; if (c.u > 1) c.u -= 1;
+        c.el.setAttribute('cx', c.u*W); c.el.setAttribute('cy', Y(c.u) + c.o*tw*1.3);
+        c.el.setAttribute('fill', `rgba(${Math.round(lerp(150,235,prog))},${Math.round(lerp(20,42,prog))},${Math.round(lerp(40,58,prog))},.95)`);
+      }
+      const visible = done ? 0 : Math.ceil((1-prog)*clot.length), jig = drag ? 3 : 0;
+      clot.forEach((k,i) => { k.el.setAttribute('opacity', i < visible ? 1 : 0);
+        if (jig) { k.el.setAttribute('cx', k.x + (Math.random()-.5)*jig*2); k.el.setAttribute('cy', k.y + (Math.random()-.5)*jig*2); } });
+      glow.setAttribute('opacity', (done ? 0 : (1-prog)) * (.4 + .15*Math.sin(now/130)));
+      arrow.setAttribute('opacity', drag || done ? 0 : .35 + .25*Math.sin(now/220));
+      flowTxt.textContent = small ? '' : `${Math.round(lerp(6, 100, done ? 1 : prog))}% ${T.flowWord}`;
+    }
+    requestAnimationFrame(frame);
   }
-  function release() {
-    if (!drag) return; drag = null; svg.classList.remove('drag');
-    if (done || p < .02) return;
-    groan();
-    const from = p, t0 = performance.now();
-    (function back(now) { const k = clamp((now-t0)/550); p = lerp(from, 1, 1 - Math.pow(1-k, 3)); lastStep = 10; draw(); if (k < 1 && !drag) spring = requestAnimationFrame(back); })(t0);
-  }
+  requestAnimationFrame(frame);
+  const release = () => { drag = null; };
   svg.addEventListener('pointerdown', e => {
     if (done || finished) return; e.preventDefault();
-    cancelAnimationFrame(spring); try { svg.setPointerCapture(e.pointerId); } catch (_) {} svg.classList.add('drag');
-    drag = {x:e.clientX, y:e.clientY, p}; draw();
+    try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+    drag = {x:e.clientX}; lastDir = 0;
   });
   svg.addEventListener('pointermove', e => {
     if (!drag || done) return;
-    const prog = ((e.clientX-drag.x)*dir[0] + (e.clientY-drag.y)*dir[1]) / pullPx;
-    p = clamp(drag.p - prog);
-    const step = Math.floor(p*10);
-    if (step < lastStep) { pop(1-p); lastStep = step; } else if (step > lastStep) lastStep = step;
-    if (p <= .02) { p = 0; done = true; svg.classList.remove('drag');
-      [0,90,170].forEach((ms,i) => setTimeout(() => pop(1.4+i*.3), ms));
-      setTimeout(finish, 260); }
-    draw();
+    const dx = e.clientX - drag.x; drag.x = e.clientX;
+    const s = Math.sign(dx);
+    if (s && s !== lastDir) { if (lastDir) squish(); lastDir = s; }
+    prog = clamp(prog + Math.abs(dx)/rubPx);
+    if (prog >= 1) { done = true; drag = null; whoosh(); setTimeout(finish, 700); }
   });
-  svg.addEventListener('pointerup', release);
-  svg.addEventListener('pointercancel', release);
-  svg.addEventListener('lostpointercapture', release);
-  draw();
-  return { stop() { cancelAnimationFrame(spring); drag = null; svg.classList.remove('drag'); } };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t => svg.addEventListener(t, release));
+  return { stop() { drag = null; running = false; } };
 }
-const fixBig = makeFixer($('fixBig'), 230);
-const fixSmall = makeFixer($('fixSmall'), 180);
+
+const FIX_SIZE = {
+  spine: { vb:'60 40 340 740', big:[150,270], small:[72,124] },
+  neck:  { vb:'90 70 470 520', big:[245,270], small:[100,110] },
+  clot:  { vb:'0 0 400 210',   big:[380,200], small:[150,80] },
+};
+function makeChallenge(svg, small) {
+  const z = FIX_SIZE[FIX], [w, h] = small ? z.small : z.big;
+  svg.setAttribute('viewBox', z.vb); svg.style.width = w + 'px'; svg.style.height = h + 'px';
+  if (FIX === 'clot') return clotFixer(svg, small ? 900 : 1300, small);
+  return dragFixer(svg, small ? 180 : 230, FIX === 'spine' ? spineScene(svg) : neckScene(svg, small));
+}
+$('fixhint').innerHTML = T.fix[FIX][0];
+document.querySelector('#early .s').innerHTML = T.fix[FIX][1];
+const fixBig = makeChallenge($('fixBig'), false);
+const fixSmall = makeChallenge($('fixSmall'), true);
 
 function finish() {
   finished = true; clearInterval(hbTimer); chime();

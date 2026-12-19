@@ -9,7 +9,7 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 echo "→ Kompilyasiya…"
 rm -rf build && mkdir -p build/ButtAlarm.app/Contents/{MacOS,Resources}
-swiftc -O -swift-version 5 -framework Cocoa -framework WebKit main.swift -o build/ButtAlarm.app/Contents/MacOS/ButtAlarm
+swiftc -O -swift-version 5 -framework Cocoa -framework WebKit main.swift Toast.swift -o build/ButtAlarm.app/Contents/MacOS/ButtAlarm
 cp Resources/overlay.html build/ButtAlarm.app/Contents/Resources/
 
 cat > build/ButtAlarm.app/Contents/Info.plist <<EOF
